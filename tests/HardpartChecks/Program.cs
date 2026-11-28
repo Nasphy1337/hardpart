@@ -10,6 +10,8 @@ static class Program
     static void Main()
     {
         OwnTagOnly();
+        NewMapPicksTheStrongestPeak();
+        ManualRangeFollowsTheRate();
         FlatMapStaysPartial();
         TwoPeaks();
         EqualSectionsOnDenseBackground();
@@ -45,6 +47,42 @@ static class Program
         {
             Directory.Delete(root, true);
         }
+    }
+
+    static void NewMapPicksTheStrongestPeak()
+    {
+        var cut = new CutSelection();
+        var samples = Line(0, 120000);
+        var weak = new HardSection(10000, 20000, 15000, 5);
+        var strong = new HardSection(80000, 90000, 85000, 20);
+        cut.Load(samples, new List<HardSection> { weak, strong });
+        cut.ClickHump(0);
+        Check(cut.Selected == 0, "the weaker peak can be selected");
+        cut.ResetMap();
+        cut.Load(samples, new List<HardSection> { weak, strong });
+        Check(cut.Selected == 1, "a new map starts on the strongest peak, got " + cut.Selected);
+        Check(cut.HighlightStart == 80000, "the highlight is that peak");
+    }
+
+    static void ManualRangeFollowsTheRate()
+    {
+        var cut = new CutSelection();
+        cut.Load(Line(0, 180000), new List<HardSection>());
+        cut.Drag(140000, 170000);
+        Check(cut.Manual, "the drag is a manual cut");
+        cut.Load(Line(0, 120000), new List<HardSection>());
+        Check(cut.Manual, "the cut stays manual after the rate change");
+        Check(cut.HighlightStart == 93333, "start follows the rate, got " + cut.HighlightStart);
+        Check(cut.HighlightEnd == 113333, "end follows the rate, got " + cut.HighlightEnd);
+    }
+
+    static List<StrainSample> Line(int start, int end)
+    {
+        return new List<StrainSample>
+        {
+            new StrainSample { TimeMs = start, Aim = 1, Speed = 1 },
+            new StrainSample { TimeMs = end, Aim = 1, Speed = 1 }
+        };
     }
 
     static void FlatMapStaysPartial()

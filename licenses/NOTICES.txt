@@ -14,4 +14,6 @@ FsBeatmapParser is MIT. See FsBeatmapParser-MIT.txt.
 
 globalKeyboardHook is under the Code Project Open License 1.02. See globalKeyboardHook-CPOL.txt.
 
+soundstretch.exe is part of SoundTouch by Olli Parviainen, under the GNU Lesser General Public License 2.1 or later. See LGPL-2.1.txt. https://www.surina.net/soundtouch/
+
 oppai-ng is Unlicense. https://github.com/Francesco149/oppai-ng

@@ -4,12 +4,16 @@ A fork of [osu-trainer](https://github.com/FunOrange/osu-trainer) v1.8.0, commit
 
 This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart), a fork of FunOrange/osu-trainer. It does not replace the upstream releases.
 
+![Spike on Galaxy Collapse](docs/spike.png)
+
 ## What it does
 
 - Changes AR, OD, CS, HP, and BPM on the selected map, like the original trainer.
-- Calculates pp with [oppai-ng](https://github.com/Francesco149/oppai-ng) on your computer and draws a strain graph.
-- **Spike** keeps only the hard part. **Onward** cuts everything before it and leaves the rest of the map. Dragging a handle on the graph switches the button to **Cut**.
+- Calculates pp with [oppai-ng](https://github.com/Francesco149/oppai-ng) on your computer and draws a strain graph. oppai-ng 4.1.0 uses an older formula, so its pp and star values differ from the ones osu! shows now.
+- **Spike** keeps only the hard part. **Onward** cuts everything before it and leaves the rest of the map. Dragging a handle on the graph switches the button to **Cut**. The difficulty name includes the time range, so a second cut does not replace the first.
 - If [tosu](https://github.com/tosuapp/tosu) is running, gameplay replaces the graph with the current pp, the mods, and a thin progress bar. Without tosu, the graph stays.
+
+![Live pp from tosu](docs/live-pp.png)
 - **Remove trainer maps**, under More, moves this fork's difficulties to the Recycle Bin. New ones are tagged `hardpart`. Search `hardpart` in osu! to find them.
 
 ## Safety
@@ -27,12 +31,12 @@ Windows 10 or 11, with .NET Framework 4.8.
 
 The build is attached to the release:
 
-https://github.com/Nasphy1337/hardpart/releases/download/v1.8.2-hardpart/hardpart-1.8.2-windows.zip
+https://github.com/Nasphy1337/hardpart/releases/download/v1.8.3-hardpart/hardpart-1.8.3-windows.zip
 
 1. Unzip the whole folder.
 2. Run `osu-trainer.exe`. If SmartScreen asks, open **More info** and choose **Run anyway**.
 3. If your songs are not next to `osu!.exe`, set the folder with Songs Folder.
-4. Open a standard map in osu!, or drop a `.osu` file on the trainer. oppai does not rate taiko, catch, or mania.
+4. Open a standard map in osu!, or drag a `.osu` file onto `osu-trainer.exe`. oppai does not rate taiko, catch, or mania.
 
 Default hotkeys, all with Ctrl+Shift: create map `X`, Spike `Q`, Onward `W`, remove trainer maps `R`. Change them in Edit Hotkeys.
 
@@ -58,5 +62,8 @@ The original interface was made by [Craftplacer](https://github.com/Craftplacer)
 - [oppai-ng](https://github.com/Francesco149/oppai-ng), [Unlicense](https://github.com/Francesco149/oppai-ng/blob/master/UNLICENSE)
 - [ProcessMemoryDataFinder](https://github.com/Piotrekol/ProcessMemoryDataFinder), [GPL-3.0](https://github.com/Piotrekol/ProcessMemoryDataFinder/blob/master/LICENSE)
 - [LAME](https://lame.sourceforge.io/)
+- [SoundTouch](https://www.surina.net/soundtouch/) (`soundstretch.exe`), LGPL-2.1 or later
 
-The original osu-trainer repository has no license file. This fork does not add one license for the whole program: the memory reader is GPL-3.0, LAME is LGPL-2.0, and the osu! images in the same build are CC BY-NC 4.0. Those terms do not combine into a single license. The texts shipped with the build are in `licenses/`.
+The original osu-trainer repository has no license file. This fork does not add one license for the whole program: the memory reader is GPL-3.0, LAME is LGPL-2.0, SoundTouch is LGPL-2.1, and the osu! images in the same build are CC BY-NC 4.0. Those terms do not combine into a single license. The texts shipped with the build are in `licenses/`.
+
+The downloaded copy leaves `check for updates` set to `false`.

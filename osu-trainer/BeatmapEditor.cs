@@ -228,7 +228,13 @@ namespace osu_trainer
 
                 Beatmap exportBeatmap = new Beatmap(NewBeatmap);
                 if (hardPart)
-                    exportBeatmap.Version += CutRanges.Suffix(kind);
+                {
+                    int from = startMs < 0 ? 0 : startMs / 1000;
+                    int to = endMs < 0 ? 0 : endMs / 1000;
+                    exportBeatmap.Version += CutRanges.Suffix(kind)
+                        + " " + (from / 60) + "m" + (from % 60).ToString("00")
+                        + "-" + (to / 60) + "m" + (to % 60).ToString("00");
+                }
                 ModifyBeatmapMetadata(exportBeatmap, BpmRate, ChangePitch, compensateForDT);
 
                 if (compensateForDT)
@@ -507,6 +513,7 @@ namespace osu_trainer
                     // Apply Hardrock
                     if (ForceHardrockCirclesize) NewBeatmap.CircleSize = OriginalBeatmap.CircleSize * 1.3M;
 
+                    Performance = null;
                     SetState(EditorState.READY);
                     RequestDiffCalc();
                     BeatmapSwitched?.Invoke(this, EventArgs.Empty);

@@ -222,6 +222,8 @@ namespace osu_trainer.Controls
                 rangeEnd = time;
             }
             manual = true;
+            highlightStart = rangeStart;
+            highlightEnd = rangeEnd;
             caption = "cut " + Format(rangeStart) + "–" + Format(rangeEnd);
             Invalidate();
             RangeDragged?.Invoke(this, new HardSection(rangeStart, rangeEnd, (rangeStart + rangeEnd) / 2, 0));

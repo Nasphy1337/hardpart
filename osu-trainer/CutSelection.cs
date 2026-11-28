@@ -65,6 +65,8 @@ namespace osu_trainer
         public void Load(IList<StrainSample> samples, IList<HardSection> sections)
         {
             Sections = sections == null ? new List<HardSection>() : new List<HardSection>(sections);
+            int oldStart = MapStart;
+            int oldEnd = MapEnd;
             if (samples != null && samples.Count > 0)
             {
                 MapStart = (int)Math.Round(samples[0].TimeMs);
@@ -82,6 +84,20 @@ namespace osu_trainer
                 StartMs = MapStart;
                 EndMs = MapEnd;
             }
+            else if (oldEnd > oldStart && MapEnd > MapStart && (oldStart != MapStart || oldEnd != MapEnd))
+            {
+                double scale = (double)(MapEnd - MapStart) / (oldEnd - oldStart);
+                StartMs = MapStart + (int)Math.Round((StartMs - oldStart) * scale);
+                EndMs = MapStart + (int)Math.Round((EndMs - oldStart) * scale);
+                if (StartMs < MapStart)
+                    StartMs = MapStart;
+                if (EndMs > MapEnd)
+                    EndMs = MapEnd;
+                if (EndMs < StartMs + 1000)
+                    EndMs = Math.Min(MapEnd, StartMs + 1000);
+                if (EndMs < StartMs + 1000)
+                    StartMs = Math.Max(MapStart, EndMs - 1000);
+            }
         }
 
         public void ResetMap()
@@ -91,6 +107,8 @@ namespace osu_trainer
             Sections = new List<HardSection>();
             StartMs = 0;
             EndMs = 0;
+            MapStart = 0;
+            MapEnd = 0;
         }
 
         public void ClickHump(int index)
