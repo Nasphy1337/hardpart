@@ -12,9 +12,11 @@ This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart)
 - Calculates pp with [oppai-ng](https://github.com/Francesco149/oppai-ng) on your computer and draws a strain graph. oppai-ng 4.1.0 uses an older formula, so its pp and star values differ from the ones osu! shows now.
 - **Spike** keeps only the hard part. **Onward** cuts everything before it and leaves the rest of the map. Dragging a handle on the graph switches the button to **Cut**. The difficulty name includes the time range, so a second cut does not replace the first.
 - If [tosu](https://github.com/tosuapp/tosu) is running, gameplay replaces the graph with the current pp, the mods, and a thin progress bar. Without tosu, the graph stays.
-
-![Live pp from tosu](docs/live-pp.png)
 - **Remove trainer maps**, under More, moves this fork's difficulties to the Recycle Bin. New ones are tagged `hardpart`. Search `hardpart` in osu! to find them.
+
+![Spike](docs/main.png)
+![Cut](docs/cut.png)
+![Live pp](docs/live.png)
 
 ## Safety
 
