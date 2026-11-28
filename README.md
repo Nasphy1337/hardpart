@@ -18,8 +18,8 @@ This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart)
 - To see which map osu! has open, the trainer reads osu! memory, as the original osu-trainer does. It does not write into that memory and it does not click for you.
 - Map pp is calculated by a local oppai binary. Live numbers come only from tosu at `127.0.0.1:24050`. If tosu is not running, nothing goes out on the network for pp.
 - Update checks are off. `version.txt` names `Nasphy1337/hardpart` and says `check for updates: false`, so the trainer does not download another release over itself. It does not launch `updater.exe`.
-- **Remove trainer maps** shows the list first. A file is moved to the Recycle Bin only when it is inside the Songs folder and its `Tags` line contains the whole word `hardpart`. Older cut difficulties from this fork that only have the shared `osutrainer` tag are included when the difficulty name ends in `spike`, `onward`, or `cut`. Maps made by the original osu-trainer are left in place. A similar difficulty name is not enough.
-- **Delete Unused MP3s** does not delete beatmaps. It removes mp3 files the trainer recorded in its own list, and only when no remaining difficulty still uses them.
+- **Remove trainer maps** shows the list first. A file is moved to the Recycle Bin only when it is inside the Songs folder and its `Tags` line contains the whole word `hardpart`. Older cut difficulties from this fork that only have the shared `osutrainer` tag are included when the `Version` line contains the whole word `spike`, `onward`, or `cut`. Maps made by the original osu-trainer are left in place. A similar difficulty name is not enough.
+- **Delete Unused MP3s** does not delete beatmaps. It moves an mp3 to the Recycle Bin only when the trainer recorded it and no `.osu` in that song folder still names it in `AudioFilename`.
 
 ## Run it
 
@@ -57,3 +57,5 @@ The original interface was made by [Craftplacer](https://github.com/Craftplacer)
 - [oppai-ng](https://github.com/Francesco149/oppai-ng), [Unlicense](https://github.com/Francesco149/oppai-ng/blob/master/UNLICENSE)
 - [ProcessMemoryDataFinder](https://github.com/Piotrekol/ProcessMemoryDataFinder), [GPL-3.0](https://github.com/Piotrekol/ProcessMemoryDataFinder/blob/master/LICENSE)
 - [LAME](https://lame.sourceforge.io/)
+
+The original osu-trainer repository has no license file. This fork does not add one license for the whole program: the memory reader is GPL-3.0, and the osu! images in the same build are CC BY-NC 4.0. Those terms do not combine into a single license.

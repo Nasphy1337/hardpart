@@ -91,33 +91,89 @@ namespace osu_trainer
         static bool HasTrainerTag(string path)
         {
             int lines = 0;
+            string version = "";
+            string tags = null;
             foreach (string line in File.ReadLines(path))
             {
                 lines++;
                 if (lines > 160 || line.StartsWith("[Events]", StringComparison.Ordinal) || line.StartsWith("[TimingPoints]", StringComparison.Ordinal))
-                    return false;
-                if (!line.StartsWith("Tags:", StringComparison.OrdinalIgnoreCase))
-                    continue;
-                string value = line.Substring(5);
-                bool shared = false;
-                foreach (string token in value.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
-                {
-                    if (string.Equals(token, OwnTag, StringComparison.OrdinalIgnoreCase))
-                        return true;
-                    if (string.Equals(token, Tag, StringComparison.OrdinalIgnoreCase))
-                        shared = true;
-                }
-                return shared && OlderCutName(path);
+                    break;
+                if (line.StartsWith("Version:", StringComparison.OrdinalIgnoreCase))
+                    version = line.Substring("Version:".Length).Trim();
+                if (line.StartsWith("Tags:", StringComparison.OrdinalIgnoreCase))
+                    tags = line.Substring("Tags:".Length);
+            }
+            if (tags == null)
+                return false;
+            bool shared = false;
+            foreach (string token in tags.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (string.Equals(token, OwnTag, StringComparison.OrdinalIgnoreCase))
+                    return true;
+                if (string.Equals(token, Tag, StringComparison.OrdinalIgnoreCase))
+                    shared = true;
+            }
+            return shared && HasCutWord(version);
+        }
+
+        public static bool HasCutWord(string version)
+        {
+            if (string.IsNullOrEmpty(version))
+                return false;
+            foreach (string token in version.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (string.Equals(token, "spike", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(token, "onward", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(token, "cut", StringComparison.OrdinalIgnoreCase))
+                    return true;
             }
             return false;
         }
 
-        static bool OlderCutName(string path)
+        public static bool FolderUsesAudio(string audioFile)
         {
-            string name = Path.GetFileNameWithoutExtension(path);
-            return name.EndsWith(" spike", StringComparison.OrdinalIgnoreCase)
-                || name.EndsWith(" onward", StringComparison.OrdinalIgnoreCase)
-                || name.EndsWith(" cut", StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(audioFile))
+                return true;
+            string full;
+            try
+            {
+                full = Path.GetFullPath(audioFile);
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+            string folder = Path.GetDirectoryName(full);
+            string name = Path.GetFileName(full);
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+                return true;
+            string[] files;
+            try
+            {
+                files = Directory.GetFiles(folder, "*.osu");
+            }
+            catch (Exception)
+            {
+                return true;
+            }
+            foreach (string osu in files)
+            {
+                try
+                {
+                    if (ReferencesAudio(osu, name))
+                        return true;
+                }
+                catch (Exception)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static void RecycleFile(string path)
+        {
+            Recycle(path);
         }
 
         static void Recycle(string path)

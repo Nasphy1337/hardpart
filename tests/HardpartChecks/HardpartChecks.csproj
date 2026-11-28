@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Microsoft.VisualBasic" />
+    <Compile Include="Program.cs" />
+    <Compile Include="..\..\osu-trainer\HardPart.cs" Link="HardPart.cs" />
+    <Compile Include="..\..\osu-trainer\MapPerformance.cs" Link="MapPerformance.cs" />
+    <Compile Include="..\..\osu-trainer\TrainerMaps.cs" Link="TrainerMaps.cs" />
+  </ItemGroup>
+</Project>

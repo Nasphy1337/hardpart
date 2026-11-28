@@ -60,7 +60,7 @@ namespace osu_trainer.Forms
             };
             clear.FlatAppearance.BorderSize = 0;
             cancel.FlatAppearance.BorderSize = 0;
-            AcceptButton = clear;
+            AcceptButton = cancel;
             CancelButton = cancel;
             Controls.Add(label);
             Controls.Add(list);

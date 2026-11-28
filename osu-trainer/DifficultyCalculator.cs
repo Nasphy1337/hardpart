@@ -130,9 +130,22 @@ namespace osu_trainer
                 }
             };
             oppai.Start();
-            string output = oppai.StandardOutput.ReadToEnd();
+            var stdout = oppai.StandardOutput.ReadToEndAsync();
+            var stderr = oppai.StandardError.ReadToEndAsync();
+            if (!oppai.WaitForExit(20000))
+            {
+                try
+                {
+                    oppai.Kill();
+                }
+                catch (Exception)
+                {
+                }
+                return "";
+            }
             oppai.WaitForExit();
-            return output;
+            stderr.Wait(1000);
+            return stdout.Result;
         }
     }
 }

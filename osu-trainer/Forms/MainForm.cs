@@ -792,13 +792,20 @@ namespace osu_trainer
             var mp3List = editor.GetUnusedMp3s();
             if (new DeleteMp3sForm(mp3List).ShowDialog() == DialogResult.OK)
             {
-                mp3List
-                    .Select(relativeMp3 => JunUtils.FullPathFromSongsFolder(relativeMp3))
-                    .Select(absMp3 => new FileInfo(absMp3))
-                    .ToList()
-                    .ForEach(file => file.Delete());
-                if (mp3List.Count > 0)
-                    MessageBox.Show($"Deleted {mp3List.Count} file(s).", "Success");
+                int removed = 0;
+                foreach (string relativeMp3 in mp3List)
+                {
+                    try
+                    {
+                        TrainerMaps.RecycleFile(JunUtils.FullPathFromSongsFolder(relativeMp3));
+                        removed++;
+                    }
+                    catch (Exception)
+                    {
+                    }
+                }
+                if (removed > 0)
+                    MessageBox.Show($"Moved {removed} file(s) to the Recycle Bin.", "Success");
                 editor.CleanUpManifestFile();
             }
         }
@@ -806,7 +813,7 @@ namespace osu_trainer
         private void GenerateMapButton_Click(object sender, EventArgs e)
         {
             exportCut = false;
-            if ( !Properties.Settings.Default.HighARODMessageShown && (editor.NewBeatmap.ApproachRate > 10M || editor.NewBeatmap.ApproachRate > 10M) )
+            if (editor.NewBeatmap != null && !Properties.Settings.Default.HighARODMessageShown && (editor.NewBeatmap.ApproachRate > 10M || editor.NewBeatmap.OverallDifficulty > 10M))
             {
                 MessageBox.Show("You have chosen an AR or OD greater than 10. After this map gets created, make sure to play it with Doubletime.", "Note");
                 Properties.Settings.Default.HighARODMessageShown = true;
@@ -1089,6 +1096,8 @@ namespace osu_trainer
         private void ProfileHotkeyHandler(object sender, EventArgs e)
         {
             var k = (KeyEventArgs)e;
+            if (editor.State != EditorState.READY || editor.OriginalBeatmap == null || editor.NewBeatmap == null)
+                return;
             if (k.Alt && k.Shift)
             {
                 var KeyToProfileMapping = new Dictionary<Keys, int>()

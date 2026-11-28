@@ -207,78 +207,94 @@ namespace osu_trainer
                 return;
 
             SetState(EditorState.GENERATING_BEATMAP);
-
-            bool compensateForDT = (NewBeatmap.ApproachRate > 10 || NewBeatmap.OverallDifficulty > 10);
-
-            // Set metadata
-            Beatmap exportBeatmap = new Beatmap(NewBeatmap);
-            if (hardPart)
-                exportBeatmap.Version += CutRanges.Suffix(kind);
-            ModifyBeatmapMetadata(exportBeatmap, BpmRate, ChangePitch, compensateForDT);
-
-            // Slow down map by 1.5x
-            if (compensateForDT)
+            string tempOsu = null;
+            string tempMp3 = null;
+            try
             {
-                exportBeatmap.ApproachRate      = DifficultyCalculator.CalculateMultipliedAR(NewBeatmap, 1 / 1.5M);
-                exportBeatmap.OverallDifficulty = DifficultyCalculator.CalculateMultipliedOD(NewBeatmap, 1 / 1.5M);
-                decimal compensatedRate = (NewBeatmap.Bpm / OriginalBeatmap.Bpm) / 1.5M;
-                exportBeatmap.SetRate(compensatedRate);
-            }
+                bool compensateForDT = (NewBeatmap.ApproachRate > 10 || NewBeatmap.OverallDifficulty > 10);
 
-            // remove spinners
-            if (NoSpinners)
-                exportBeatmap.RemoveSpinners();
+                Beatmap exportBeatmap = new Beatmap(NewBeatmap);
+                if (hardPart)
+                    exportBeatmap.Version += CutRanges.Suffix(kind);
+                ModifyBeatmapMetadata(exportBeatmap, BpmRate, ChangePitch, compensateForDT);
 
-            if (hardPart)
-            {
-                int start = startMs;
-                int end = endMs;
-                if (compensateForDT && OriginalBeatmap.Bpm != 0)
+                if (compensateForDT)
                 {
+                    exportBeatmap.ApproachRate      = DifficultyCalculator.CalculateMultipliedAR(NewBeatmap, 1 / 1.5M);
+                    exportBeatmap.OverallDifficulty = DifficultyCalculator.CalculateMultipliedOD(NewBeatmap, 1 / 1.5M);
                     decimal compensatedRate = (NewBeatmap.Bpm / OriginalBeatmap.Bpm) / 1.5M;
-                    if (compensatedRate != 0 && BpmRate != 0)
-                    {
-                        decimal scale = BpmRate / compensatedRate;
-                        start = (int)(start * scale);
-                        end = (int)(end * scale);
-                    }
+                    exportBeatmap.SetRate(compensatedRate);
                 }
-                exportBeatmap.KeepBetween(start, end);
-            }
 
-            // A new audio file is only required when the rate or pitch changed the filename.
-            // A hard-part cut keeps the original audio and object times.
-            var audioFilePath = Path.Combine(JunUtils.GetBeatmapDirectoryName(OriginalBeatmap), exportBeatmap.AudioFilename);
-            var newMp3 = "";
-            bool needsNewAudio = exportBeatmap.AudioFilename != OriginalBeatmap.AudioFilename;
-            if (needsNewAudio && !File.Exists(audioFilePath))
+                if (NoSpinners)
+                    exportBeatmap.RemoveSpinners();
+
+                if (hardPart)
+                {
+                    int start = startMs;
+                    int end = endMs;
+                    if (compensateForDT && OriginalBeatmap.Bpm != 0)
+                    {
+                        decimal compensatedRate = (NewBeatmap.Bpm / OriginalBeatmap.Bpm) / 1.5M;
+                        if (compensatedRate != 0 && BpmRate != 0)
+                        {
+                            decimal scale = BpmRate / compensatedRate;
+                            start = (int)(start * scale);
+                            end = (int)(end * scale);
+                        }
+                    }
+                    exportBeatmap.KeepBetween(start, end);
+                }
+
+                var audioFilePath = Path.Combine(JunUtils.GetBeatmapDirectoryName(OriginalBeatmap), exportBeatmap.AudioFilename);
+                var newMp3 = "";
+                bool needsNewAudio = exportBeatmap.AudioFilename != OriginalBeatmap.AudioFilename;
+                if (needsNewAudio && !File.Exists(audioFilePath))
+                {
+                    string inFile = Path.Combine(Path.GetDirectoryName(OriginalBeatmap.Filename), OriginalBeatmap.AudioFilename);
+                    string outFile = exportBeatmap.AudioFilename;
+
+                    SongSpeedChanger.GenerateAudioFile(inFile, outFile, BpmRate, ChangePitch, compensateForDT, HighQualityMp3s);
+                    newMp3 = outFile;
+                    tempMp3 = outFile;
+
+                    string mp3ManifestFile = GetMp3ListFilePath();
+                    List<string> manifest = File.ReadAllLines(mp3ManifestFile).ToList();
+                    string beatmapFolder = Path.GetDirectoryName(exportBeatmap.Filename).Replace(Properties.Settings.Default.SongsFolder + "\\", "");
+                    string mp3RelativePath = Path.Combine(beatmapFolder, exportBeatmap.AudioFilename);
+                    manifest.Add(mp3RelativePath + " | " + exportBeatmap.Filename);
+                    File.WriteAllLines(mp3ManifestFile, manifest);
+                }
+                exportBeatmap.Filename = Path.GetFileName(exportBeatmap.Filename);
+                tempOsu = exportBeatmap.Filename;
+                exportBeatmap.Save();
+
+                AddNewBeatmapToSongFolder(Path.GetDirectoryName(OriginalBeatmap.Filename), exportBeatmap.Filename, newMp3);
+            }
+            catch (Exception ex)
             {
-                string inFile = Path.Combine(Path.GetDirectoryName(OriginalBeatmap.Filename), OriginalBeatmap.AudioFilename);
-                string outFile = exportBeatmap.AudioFilename;
-
-                SongSpeedChanger.GenerateAudioFile(inFile, outFile, BpmRate, ChangePitch, compensateForDT, HighQualityMp3s);
-                newMp3 = outFile;
-
-                // take note of this mp3 in a text file so we can clean it up later
-                string mp3ManifestFile = GetMp3ListFilePath();
-                List<string> manifest = File.ReadAllLines(mp3ManifestFile).ToList();
-                string beatmapFolder = Path.GetDirectoryName(exportBeatmap.Filename).Replace(Properties.Settings.Default.SongsFolder + "\\", "");
-                string mp3RelativePath = Path.Combine(beatmapFolder, exportBeatmap.AudioFilename);
-                manifest.Add(mp3RelativePath + " | " + exportBeatmap.Filename);
-                File.WriteAllLines(mp3ManifestFile, manifest);
+                MessageBox.Show(ex.Message, "Generating Map failed");
             }
-            // save .osu to temp location (do not directly put into any song folder)
-            exportBeatmap.Filename = Path.GetFileName(exportBeatmap.Filename);
-            exportBeatmap.Save();
+            finally
+            {
+                TryDelete(tempOsu);
+                TryDelete(tempMp3);
+                SetState(EditorState.READY);
+            }
+        }
 
-            // create and execute osz
-            AddNewBeatmapToSongFolder(Path.GetDirectoryName(OriginalBeatmap.Filename), exportBeatmap.Filename, newMp3);
-
-            // clean up .osu
-            File.Delete(exportBeatmap.Filename);
-
-            // post
-            SetState(EditorState.READY);
+        static void TryDelete(string path)
+        {
+            if (string.IsNullOrEmpty(path))
+                return;
+            try
+            {
+                if (File.Exists(path))
+                    File.Delete(path);
+            }
+            catch (Exception)
+            {
+            }
         }
 
         private void AddNewBeatmapToSongFolder(string songFolder, string newBeatmapFile, string newMp3)
@@ -294,6 +310,7 @@ namespace osu_trainer
             catch (Exception e)
             {
                 MessageBox.Show($"Failed to create {outputOsz} {Environment.NewLine}{Environment.NewLine}{e.Message}", "Error");
+                return;
             }
             // 2. Add new files to zip/osz
             using (ZipArchive archive = ZipFile.Open(outputOsz, ZipArchiveMode.Update))
@@ -379,6 +396,8 @@ namespace osu_trainer
                 .Select(line => parseMp3(line))
                 .Where(mp3 => mp3Dict[mp3].Aggregate(true, noFilesExist))
                 .Where(mp3 => File.Exists(JunUtils.FullPathFromSongsFolder(mp3)))
+                .Where(mp3 => !TrainerMaps.FolderUsesAudio(JunUtils.FullPathFromSongsFolder(mp3)))
+                .Distinct()
                 .ToList();
         }
 
@@ -846,7 +865,17 @@ namespace osu_trainer
                 // Try to find original unmodified version
                 foreach (string diff in Directory.GetFiles(Path.GetDirectoryName(retMap.Filename), "*.osu"))
                 {
-                    Beatmap map = BeatmapConstructorWrapper(diff);
+                    Beatmap map;
+                    try
+                    {
+                        map = BeatmapConstructorWrapper(diff);
+                    }
+                    catch (Exception)
+                    {
+                        continue;
+                    }
+                    if (map == null || !map.Valid)
+                        continue;
                     // FIXME: Earlier beatmaps will not contain a beatmap ID tag, and BeatmapID will be 0.
                     // What is the method for determining the original diff in this case?
                     if (!map.Tags.Contains("osutrainer") && map.BeatmapID == retMap.BeatmapID)
