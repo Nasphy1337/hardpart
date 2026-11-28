@@ -4,7 +4,7 @@ A fork of [osu-trainer](https://github.com/FunOrange/osu-trainer) v1.8.0, commit
 
 This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart), a fork of FunOrange/osu-trainer. It does not replace the upstream releases.
 
-![Spike on Galaxy Collapse](docs/spike.png)
+![Spike on Galaxy Collapse](docs/spike.gif)
 
 ## What it does
 
