@@ -10,5 +10,6 @@
     <Compile Include="..\..\osu-trainer\HardPart.cs" Link="HardPart.cs" />
     <Compile Include="..\..\osu-trainer\MapPerformance.cs" Link="MapPerformance.cs" />
     <Compile Include="..\..\osu-trainer\TrainerMaps.cs" Link="TrainerMaps.cs" />
+    <Compile Include="..\..\osu-trainer\ReleaseVersion.cs" Link="ReleaseVersion.cs" />
   </ItemGroup>
 </Project>

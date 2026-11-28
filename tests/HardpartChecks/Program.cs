@@ -14,6 +14,7 @@ static class Program
         EqualSectionsOnDenseBackground();
         LeadStaysBeforeTheSpike();
         BreakStopsTheSection();
+        ReleaseVersions();
         if (failures > 0)
         {
             Console.Error.WriteLine(failures + " failed");
@@ -114,6 +115,15 @@ static class Program
             Check(found[0].StartMs >= 36000, "does not enter the break, start " + found[0].StartMs);
             Check(found[0].StartMs <= 40000, "still reaches the jumps");
         }
+    }
+
+    static void ReleaseVersions()
+    {
+        Check(ReleaseVersion.IsNewer("v1.8.1-hardpart", "1.8.0 hardpart"), "newer patch");
+        Check(!ReleaseVersion.IsNewer("v1.8.0-hardpart", "1.8.0 hardpart"), "same release");
+        Check(!ReleaseVersion.IsNewer("v1.8-hardpart", "1.8.0 hardpart"), "missing patch is zero");
+        Check(ReleaseVersion.IsNewer("v2.0.0", "1.8.0 hardpart"), "newer major");
+        Check(!ReleaseVersion.IsNewer("notes", "1.8.0 hardpart"), "tag without a number");
     }
 
     static bool Covers(List<HardSection> sections, int time)
