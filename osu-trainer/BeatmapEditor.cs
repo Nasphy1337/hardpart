@@ -919,6 +919,7 @@ namespace osu_trainer
             // make this map searchable in the in-game menus
             var TagsWithOsutrainer = map.Tags;
             TagsWithOsutrainer.Add("osutrainer");
+            TagsWithOsutrainer.Add("hardpart");
             map.Tags = TagsWithOsutrainer; // need to assign like this because Tags is an immutable list
         }
 

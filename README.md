@@ -10,15 +10,15 @@ This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart)
 - Calculates pp with [oppai-ng](https://github.com/Francesco149/oppai-ng) on your computer and draws a strain graph.
 - **Spike** keeps only the hard part. **Onward** cuts everything before it and leaves the rest of the map. Dragging a handle on the graph switches the button to **Cut**.
 - If [tosu](https://github.com/tosuapp/tosu) is running, gameplay replaces the graph with the current pp, the mods, and a thin progress bar. Without tosu, the graph stays.
-- **Remove trainer maps**, under More, deletes only the difficulties this trainer created. Search `osutrainer` in osu! to find them.
+- **Remove trainer maps**, under More, moves this fork's difficulties to the Recycle Bin. New ones are tagged `hardpart`. Search `hardpart` in osu! to find them.
 
 ## Safety
 
 - The program is not code-signed. Windows SmartScreen warns on every new build. That warning means the file has no publisher signature.
 - To see which map osu! has open, the trainer reads osu! memory, as the original osu-trainer does. It does not write into that memory and it does not click for you.
 - Map pp is calculated by a local oppai binary. Live numbers come only from tosu at `127.0.0.1:24050`. If tosu is not running, nothing goes out on the network for pp.
-- Update checks are off. While `version.txt` says `check for updates: false`, the trainer does not download another release over itself.
-- **Remove trainer maps** shows the list first. A file is deleted only when it is inside the Songs folder and its `Tags` line contains the whole word `osutrainer`. A similar difficulty name is not enough.
+- Update checks are off. `version.txt` names `Nasphy1337/hardpart` and says `check for updates: false`, so the trainer does not download another release over itself. It does not launch `updater.exe`.
+- **Remove trainer maps** shows the list first. A file is moved to the Recycle Bin only when it is inside the Songs folder and its `Tags` line contains the whole word `hardpart`. Older cut difficulties from this fork that only have the shared `osutrainer` tag are included when the difficulty name ends in `spike`, `onward`, or `cut`. Maps made by the original osu-trainer are left in place. A similar difficulty name is not enough.
 - **Delete Unused MP3s** does not delete beatmaps. It removes mp3 files the trainer recorded in its own list, and only when no remaining difficulty still uses them.
 
 ## Run it

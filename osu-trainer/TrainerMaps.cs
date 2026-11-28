@@ -14,6 +14,7 @@ namespace osu_trainer
     static class TrainerMaps
     {
         public const string Tag = "osutrainer";
+        public const string OwnTag = "hardpart";
 
         public static List<string> Find(string songsFolder)
         {
@@ -62,7 +63,7 @@ namespace osu_trainer
                 }
                 try
                 {
-                    File.Delete(full);
+                    Recycle(full);
                     result.Removed.Add(full);
                     removedDirs.Add(Path.GetDirectoryName(full));
                 }
@@ -98,14 +99,33 @@ namespace osu_trainer
                 if (!line.StartsWith("Tags:", StringComparison.OrdinalIgnoreCase))
                     continue;
                 string value = line.Substring(5);
+                bool shared = false;
                 foreach (string token in value.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
                 {
-                    if (string.Equals(token, Tag, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(token, OwnTag, StringComparison.OrdinalIgnoreCase))
                         return true;
+                    if (string.Equals(token, Tag, StringComparison.OrdinalIgnoreCase))
+                        shared = true;
                 }
-                return false;
+                return shared && OlderCutName(path);
             }
             return false;
+        }
+
+        static bool OlderCutName(string path)
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
+            return name.EndsWith(" spike", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith(" onward", StringComparison.OrdinalIgnoreCase)
+                || name.EndsWith(" cut", StringComparison.OrdinalIgnoreCase);
+        }
+
+        static void Recycle(string path)
+        {
+            Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(
+                path,
+                Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
         }
 
         static void RemoveOrphanAudio(string root, HashSet<string> dirs, TrainerCleanup result)
@@ -157,7 +177,7 @@ namespace osu_trainer
                 }
                 try
                 {
-                    File.Delete(absolute);
+                    Recycle(absolute);
                     result.AudioRemoved.Add(absolute);
                 }
                 catch (Exception)
