@@ -1,51 +1,55 @@
 # Hardpart
 
-Форк [osu-trainer](https://github.com/FunOrange/osu-trainer) v1.8.0, коммит `c804554`. Это редактор сложности карты для osu! standard. Он не играет за тебя и не меняет клиент osu!.
+A fork of [osu-trainer](https://github.com/FunOrange/osu-trainer) v1.8.0, commit `c804554`. It edits the difficulty of an osu! standard beatmap. It does not play the map for you and it does not modify the osu! client.
 
-Свой репозиторий: [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart). Оригинальный проект остаётся у FunOrange. Эта сборка не подменяет его релизы. Проверка обновлений выключена, пока в `version.txt` стоит `check for updates: false`.
+This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart), a fork of FunOrange/osu-trainer. It does not replace the upstream releases. Update checks stay off while `version.txt` says `check for updates: false`.
 
-## Что умеет
+## What it does
 
-- Меняет AR, OD, CS, HP и BPM у выбранной карты, как оригинальный тренер.
-- Считает PP через [oppai-ng](https://github.com/Francesco149/oppai-ng) на твоём компьютере и рисует график стрейна.
-- **Spike** оставляет только хардпарт. **Onward** срезает всё до него, и карта идёт до конца. Стрелки по краям графика переключают кнопку на **Cut**.
-- Если на компьютере запущен [tosu](https://github.com/tosuapp/tosu), во время игры график сменяется на текущее PP, моды и тонкую полоску прогресса. Без tosu остаётся обычный график.
-- **Remove trainer maps** в меню More удаляет только сложности, которые создал сам тренер. В osu! их можно найти по тегу `osutrainer`.
+- Changes AR, OD, CS, HP, and BPM on the selected map, like the original trainer.
+- Calculates pp with [oppai-ng](https://github.com/Francesco149/oppai-ng) on your computer and draws a strain graph.
+- **Spike** keeps only the hard part. **Onward** cuts everything before it and leaves the rest of the map. Dragging a handle on the graph switches the button to **Cut**.
+- If [tosu](https://github.com/tosuapp/tosu) is running, gameplay replaces the graph with the current pp, the mods, and a thin progress bar. Without tosu, the graph stays.
+- **Remove trainer maps**, under More, deletes only the difficulties this trainer created. Search `osutrainer` in osu! to find them.
 
-## Безопасность
+## Safety
 
-- Программа не подписана. Windows SmartScreen покажет предупреждение на каждую новую сборку. Это не значит, что файл сам себя изменил. У него нет цифровой подписи издателя.
-- Чтобы узнать, какая карта открыта в osu!, тренер читает память игры. Так же делает оригинальный osu-trainer. В память osu! он ничего не записывает и клики не подменяет.
-- PP карты считает локальный oppai. Живые цифры приходят только от tosu на `127.0.0.1:24050`. Если tosu не запущен, наружу за PP никто не ходит.
-- Проверка обновлений выключена. Пока в `version.txt` стоит `check for updates: false`, тренер не скачивает чужой релиз поверх себя.
-- **Remove trainer maps** сначала показывает список. Файл удаляется, только если он лежит в папке Songs и в строке `Tags` есть отдельное слово `osutrainer`. Чужая карта с похожим названием не трогается.
-- **Delete Unused MP3s** карты не удаляет. Она стирает только mp3, которые тренер сам записал в свой список, и только если на них больше не ссылается ни одна сложность.
+- The program is not code-signed. Windows SmartScreen warns on every new build. That warning means the file has no publisher signature.
+- To see which map osu! has open, the trainer reads osu! memory, as the original osu-trainer does. It does not write into that memory and it does not click for you.
+- Map pp is calculated by a local oppai binary. Live numbers come only from tosu at `127.0.0.1:24050`. If tosu is not running, nothing goes out on the network for pp.
+- Update checks are off. While `version.txt` says `check for updates: false`, the trainer does not download another release over itself.
+- **Remove trainer maps** shows the list first. A file is deleted only when it is inside the Songs folder and its `Tags` line contains the whole word `osutrainer`. A similar difficulty name is not enough.
+- **Delete Unused MP3s** does not delete beatmaps. It removes mp3 files the trainer recorded in its own list, and only when no remaining difficulty still uses them.
 
-## Как запустить
+## Run it
 
-Нужны Windows 10 или 11 и .NET Framework 4.8.
+Windows 10 or 11, with .NET Framework 4.8.
 
-1. Распакуй `dist/osu-trainer-windows.zip` в отдельную папку целиком.
-2. Запусти `osu-trainer.exe`. Если SmartScreen спрашивает, открой **More info** и нажми **Run anyway**.
-3. Если песни лежат не рядом с `osu!.exe`, укажи папку кнопкой Songs Folder.
-4. Открой карту standard в osu! или перетащи `.osu` на тренер. Taiko, catch и mania oppai не считает.
+The build is attached to the release:
 
-Горячие клавиши по умолчанию, все с Ctrl+Shift: создать карту `X`, Spike `Q`, Onward `W`, удалить свои карты `R`. Их можно сменить в Edit Hotkeys.
+https://github.com/Nasphy1337/hardpart-release/releases/download/v1.8.0-hardpart/hardpart-1.8.0-windows.zip
 
-## Сборка
+1. Unzip the whole folder.
+2. Run `osu-trainer.exe`. If SmartScreen asks, open **More info** and choose **Run anyway**.
+3. If your songs are not next to `osu!.exe`, set the folder with Songs Folder.
+4. Open a standard map in osu!, or drop a `.osu` file on the trainer. oppai does not rate taiko, catch, or mania.
 
-Парсер карт взят из [FsBeatmapParser](https://github.com/FunOrange/FsBeatmapParser) на коммите `58986c6` и лежит в репозитории, потому что у оригинала подмодуль только по SSH.
+Default hotkeys, all with Ctrl+Shift: create map `X`, Spike `Q`, Onward `W`, remove trainer maps `R`. Change them in Edit Hotkeys.
+
+## Build
+
+The beatmap parser is [FsBeatmapParser](https://github.com/FunOrange/FsBeatmapParser) at commit `58986c6`, vendored in this repo because upstream tracks that submodule over SSH only.
 
 ```bash
 bash scripts/cloud-agent-install.sh
 mono osu-trainer/bin/Debug/osu-trainer.exe
 ```
 
-На Linux окно открывается через Mono. Горячие клавиши и чтение памяти osu! работают на Windows.
+On Linux the window runs under Mono. Global hotkeys and osu! memory reading work on Windows.
 
-## Лицензии
+## Licenses
 
-Интерфейс оригинала сделал [Craftplacer](https://github.com/Craftplacer).
+The original interface was made by [Craftplacer](https://github.com/Craftplacer).
 
 - [Font Awesome](https://fontawesome.com/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - [Comfortaa](https://fonts.google.com/specimen/Comfortaa), [Open Font License](https://scripts.sil.org/cms/scripts/page.php?site_id=nrsi&id=OFL)
