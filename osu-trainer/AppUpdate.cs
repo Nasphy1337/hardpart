@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -23,7 +24,20 @@ namespace osu_trainer
             if (owner == null || asked)
                 return;
             asked = true;
-            string folder = Directory.GetCurrentDirectory();
+            string folder = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string errorPath = Path.Combine(folder, "update-error.txt");
+            if (File.Exists(errorPath))
+            {
+                string message = File.ReadAllText(errorPath);
+                try
+                {
+                    File.Delete(errorPath);
+                }
+                catch (Exception)
+                {
+                }
+                MessageBox.Show(owner, string.IsNullOrWhiteSpace(message) ? "The last update did not copy." : message, "Update failed");
+            }
             Task.Run(() =>
             {
                 try
@@ -77,14 +91,16 @@ namespace osu_trainer
                 string tag = (string)release["tag_name"];
                 if (!ReleaseVersion.IsNewer(tag, current))
                     return null;
-                string asset = WindowsZip(release["assets"] as JArray, repo);
-                if (asset == null)
+                string asset = null;
+                string digest = null;
+                if (!WindowsZip(release["assets"] as JArray, repo, out asset, out digest))
                     return null;
                 return new Offer
                 {
                     Notes = (string)release["body"] ?? "",
                     Tag = tag,
                     AssetUrl = asset,
+                    Digest = digest,
                     Folder = folder
                 };
             }
@@ -100,22 +116,26 @@ namespace osu_trainer
                         WriteCheck(offer.Folder, false);
                     return;
                 }
-                try
+                bool keepChecking = !dialog.DoNotCheckForUpdates;
+                owner.UseWaitCursor = true;
+                Task.Run(() =>
                 {
-                    owner.UseWaitCursor = true;
-                    string extracted = Task.Run(() => Download(offer)).GetAwaiter().GetResult();
-                    WriteCheck(extracted, !dialog.DoNotCheckForUpdates);
-                    StartSwap(extracted, offer.Folder);
-                    Application.Exit();
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show(owner, ex.Message, "Update failed");
-                }
-                finally
-                {
-                    owner.UseWaitCursor = false;
-                }
+                    try
+                    {
+                        string extracted = Download(offer);
+                        WriteCheck(extracted, keepChecking);
+                        StartSwap(extracted, offer.Folder);
+                        owner.BeginInvoke(new Action(() => Application.Exit()));
+                    }
+                    catch (Exception ex)
+                    {
+                        owner.BeginInvoke(new Action(() =>
+                        {
+                            owner.UseWaitCursor = false;
+                            MessageBox.Show(owner, ex.Message, "Update failed");
+                        }));
+                    }
+                });
             }
         }
 
@@ -148,8 +168,27 @@ namespace osu_trainer
                     }
                 }
             }
+            if (!string.IsNullOrEmpty(offer.Digest) && !HashMatches(zipPath, offer.Digest))
+                throw new IOException("The release archive hash does not match.");
             ExtractSafe(zipPath, extract);
             return extract;
+        }
+
+        static bool HashMatches(string path, string digest)
+        {
+            const string prefix = "sha256:";
+            if (!digest.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || digest.Length != prefix.Length + 64)
+                return false;
+            string expected = digest.Substring(prefix.Length);
+            using (var sha = SHA256.Create())
+            using (var input = File.OpenRead(path))
+            {
+                byte[] hash = sha.ComputeHash(input);
+                var got = new StringBuilder(hash.Length * 2);
+                for (int i = 0; i < hash.Length; i++)
+                    got.Append(hash[i].ToString("x2"));
+                return string.Equals(got.ToString(), expected, StringComparison.OrdinalIgnoreCase);
+            }
         }
 
         static void ExtractSafe(string zipPath, string dest)
@@ -189,10 +228,16 @@ namespace osu_trainer
             text.AppendLine("  timeout /t 1 /nobreak >nul");
             text.AppendLine("  goto wait");
             text.AppendLine(")");
-            text.AppendLine("robocopy \"" + source + "\" \"" + dest + "\" /E /R:15 /W:1 /NFL /NDL /NJH /NJS /XF userprofiles.txt");
-            text.AppendLine("start \"\" \"" + Path.Combine(dest, "osu-trainer.exe") + "\"");
+            text.AppendLine("robocopy \"%HARD_SRC%\" \"%HARD_DST%\" /E /R:15 /W:1 /NFL /NDL /NJH /NJS /XF userprofiles.txt");
+            text.AppendLine("if errorlevel 8 (");
+            text.AppendLine("  echo The update copy failed.> \"%HARD_DST%\\update-error.txt\"");
+            text.AppendLine("  exit /b 1");
+            text.AppendLine(")");
+            text.AppendLine("start \"\" \"%HARD_DST%\\osu-trainer.exe\"");
             text.AppendLine("del \"%~f0\"");
             File.WriteAllText(script, text.ToString(), Encoding.ASCII);
+            Environment.SetEnvironmentVariable("HARD_SRC", source);
+            Environment.SetEnvironmentVariable("HARD_DST", dest);
             Process.Start(new ProcessStartInfo
             {
                 FileName = script,
@@ -234,26 +279,38 @@ namespace osu_trainer
             return true;
         }
 
-        static string WindowsZip(JArray assets, string repo)
+        static bool WindowsZip(JArray assets, string repo, out string url, out string digest)
         {
+            url = null;
+            digest = null;
             if (assets == null)
-                return null;
-            string fallback = null;
+                return false;
+            string fallbackUrl = null;
+            string fallbackDigest = null;
             string prefix = "https://github.com/" + repo + "/releases/download/";
             foreach (var asset in assets)
             {
                 string name = (string)asset["name"] ?? "";
-                string url = (string)asset["browser_download_url"] ?? "";
+                string assetUrl = (string)asset["browser_download_url"] ?? "";
                 if (!name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                     continue;
-                if (!url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                if (!assetUrl.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                     continue;
                 if (name.IndexOf("windows", StringComparison.OrdinalIgnoreCase) >= 0)
-                    return url;
-                if (fallback == null)
-                    fallback = url;
+                {
+                    url = assetUrl;
+                    digest = (string)asset["digest"];
+                    return true;
+                }
+                if (fallbackUrl == null)
+                {
+                    fallbackUrl = assetUrl;
+                    fallbackDigest = (string)asset["digest"];
+                }
             }
-            return fallback;
+            url = fallbackUrl;
+            digest = fallbackDigest;
+            return url != null;
         }
 
         sealed class Offer
@@ -261,6 +318,7 @@ namespace osu_trainer
             public string Notes;
             public string Tag;
             public string AssetUrl;
+            public string Digest;
             public string Folder;
         }
     }

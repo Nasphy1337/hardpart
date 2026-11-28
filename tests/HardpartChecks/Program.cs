@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using osu_trainer;
 
 static class Program
@@ -8,12 +9,13 @@ static class Program
 
     static void Main()
     {
-        CutWords();
+        OwnTagOnly();
         FlatMapStaysPartial();
         TwoPeaks();
         EqualSectionsOnDenseBackground();
         LeadStaysBeforeTheSpike();
         BreakStopsTheSection();
+        LongStreamStaysInsideTheHardPart();
         ReleaseVersions();
         if (failures > 0)
         {
@@ -23,14 +25,26 @@ static class Program
         Console.WriteLine("ok");
     }
 
-    static void CutWords()
+    static void OwnTagOnly()
     {
-        Check(TrainerMaps.HasCutWord("Insane spike 1.2x (180bpm) AR9.5"), "spike before rate");
-        Check(TrainerMaps.HasCutWord("Insane onward"), "onward");
-        Check(TrainerMaps.HasCutWord("Insane cut 0.8x (140bpm)"), "cut before rate");
-        Check(!TrainerMaps.HasCutWord("Insane 1.2x (180bpm) AR9.5"), "rate only");
-        Check(!TrainerMaps.HasCutWord("spikes"), "not the whole word");
-        Check(!TrainerMaps.HasCutWord(""), "empty");
+        string root = Path.Combine(Path.GetTempPath(), "hardpart-maps-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            string own = Path.Combine(root, "own.osu");
+            string named = Path.Combine(root, "named.osu");
+            string foreign = Path.Combine(root, "foreign.osu");
+            File.WriteAllText(own, "Version:Insane 1.2x\nTags:osutrainer hardpart\n");
+            File.WriteAllText(named, "Version:Insane spike 1.2x (180bpm)\nTags:osutrainer\n");
+            File.WriteAllText(foreign, "Version:Final Cut 1.2x\nTags:osutrainer\n");
+            Check(TrainerMaps.IsTrainerDifficulty(own, root), "hardpart tag");
+            Check(!TrainerMaps.IsTrainerDifficulty(named, root), "spike in the name is not enough");
+            Check(!TrainerMaps.IsTrainerDifficulty(foreign, root), "final cut stays");
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
     }
 
     static void FlatMapStaysPartial()
@@ -115,6 +129,32 @@ static class Program
             Check(found[0].StartMs >= 36000, "does not enter the break, start " + found[0].StartMs);
             Check(found[0].StartMs <= 40000, "still reaches the jumps");
         }
+    }
+
+    static void LongStreamStaysInsideTheHardPart()
+    {
+        var samples = new List<StrainSample>();
+        for (int t = 0; t <= 180000; t += 200)
+        {
+            double aim = 4;
+            if (t >= 21000 && t <= 111000)
+                aim = 24;
+            if (t >= 100000 && t <= 104000)
+                aim = 30;
+            samples.Add(new StrainSample { TimeMs = t, Aim = aim, Speed = 1 });
+        }
+        var found = HardPart.FindAll(samples, null);
+        bool covered = false;
+        foreach (var section in found)
+        {
+            if (section.StartMs > 102000 || section.EndMs < 102000)
+                continue;
+            covered = true;
+            Check(section.EndMs <= 111000, "easy ending stays out, end " + section.EndMs);
+            Check(section.StartMs >= 21000 - 2500, "start stays by the stream, start " + section.StartMs);
+            Check(section.EndMs - section.StartMs <= (int)(180000 * 0.45) + 500, "length cap");
+        }
+        Check(covered, "the late peak stays inside a section");
     }
 
     static void ReleaseVersions()

@@ -13,7 +13,6 @@ namespace osu_trainer
 
     static class TrainerMaps
     {
-        public const string Tag = "osutrainer";
         public const string OwnTag = "hardpart";
 
         public static List<string> Find(string songsFolder)
@@ -91,40 +90,20 @@ namespace osu_trainer
         static bool HasTrainerTag(string path)
         {
             int lines = 0;
-            string version = "";
             string tags = null;
             foreach (string line in File.ReadLines(path))
             {
                 lines++;
                 if (lines > 160 || line.StartsWith("[Events]", StringComparison.Ordinal) || line.StartsWith("[TimingPoints]", StringComparison.Ordinal))
                     break;
-                if (line.StartsWith("Version:", StringComparison.OrdinalIgnoreCase))
-                    version = line.Substring("Version:".Length).Trim();
                 if (line.StartsWith("Tags:", StringComparison.OrdinalIgnoreCase))
                     tags = line.Substring("Tags:".Length);
             }
             if (tags == null)
                 return false;
-            bool shared = false;
             foreach (string token in tags.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 if (string.Equals(token, OwnTag, StringComparison.OrdinalIgnoreCase))
-                    return true;
-                if (string.Equals(token, Tag, StringComparison.OrdinalIgnoreCase))
-                    shared = true;
-            }
-            return shared && HasCutWord(version);
-        }
-
-        public static bool HasCutWord(string version)
-        {
-            if (string.IsNullOrEmpty(version))
-                return false;
-            foreach (string token in version.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                if (string.Equals(token, "spike", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(token, "onward", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(token, "cut", StringComparison.OrdinalIgnoreCase))
                     return true;
             }
             return false;

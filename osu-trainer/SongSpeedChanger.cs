@@ -67,17 +67,20 @@ namespace osu_trainer
                     throw new Exception("soundstretch timed out");
                 }
 
+                string partial = outFile + ".part";
+                using (var wav = new WaveFileReader(temp3))
+                using (var mp3 = new LameMP3FileWriter(partial, wav.WaveFormat, highQuality ? LAMEPreset.STANDARD : LAMEPreset.MEDIUM))
+                    wav.CopyTo(mp3);
                 if (File.Exists(outFile))
                     File.Delete(outFile);
-                using (var wav = new WaveFileReader(temp3))
-                using (var mp3 = new LameMP3FileWriter(outFile, wav.WaveFormat, highQuality ? LAMEPreset.STANDARD : LAMEPreset.MEDIUM))
-                    wav.CopyTo(mp3);
+                File.Move(partial, outFile);
             }
             finally
             {
                 TryDelete(temp1);
                 TryDelete(temp2);
                 TryDelete(temp3);
+                TryDelete(outFile + ".part");
             }
         }
 

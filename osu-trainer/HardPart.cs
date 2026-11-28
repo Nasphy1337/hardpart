@@ -105,28 +105,61 @@ namespace osu_trainer
                 bool whole = start <= mapStart && end >= mapEnd && duration > MinimumMs;
                 if (end - start > maxLen || whole)
                 {
-                    start = peakMs - maxLen / 2;
-                    end = start + maxLen;
-                    if (start < mapStart)
+                    int boxStart = contourStart < mapStart ? mapStart : contourStart;
+                    int boxEnd = contourEnd > mapEnd ? mapEnd : contourEnd;
+                    if (boxEnd - boxStart >= maxLen)
                     {
-                        start = mapStart;
+                        start = peakMs - maxLen / 2;
                         end = start + maxLen;
+                        if (end > boxEnd)
+                        {
+                            end = boxEnd;
+                            start = end - maxLen;
+                        }
+                        if (start < boxStart)
+                        {
+                            start = boxStart;
+                            end = start + maxLen;
+                        }
+                        if (start < boxStart)
+                            start = boxStart;
+                        if (end > boxEnd)
+                            end = boxEnd;
                     }
-                    if (end > mapEnd)
+                    else
                     {
-                        end = mapEnd;
-                        start = end - maxLen;
+                        start = boxStart;
+                        end = boxEnd;
+                        int spare = maxLen - (end - start);
+                        int leadIn = LeadInMs < spare ? LeadInMs : spare;
+                        start -= leadIn;
+                        spare -= leadIn;
+                        int leadOut = LeadOutMs < spare ? LeadOutMs : spare;
+                        end += leadOut;
+                        if (start < mapStart)
+                            start = mapStart;
+                        if (end > mapEnd)
+                            end = mapEnd;
                     }
-                    if (start < mapStart)
-                        start = mapStart;
-                    if (end > mapEnd)
-                        end = mapEnd;
+                    if (start > peakMs)
+                        start = peakMs;
+                    if (end < peakMs)
+                        end = peakMs;
                 }
                 CutBreaks(ref start, ref end, peakMs, breaks);
                 int earliest = AfterBreak(peakMs, mapStart, breaks);
                 int lead = FirstHardTime(samples, peak) - LeadInMs;
+                if (lead < earliest)
+                    lead = earliest;
                 if (start > lead)
-                    start = lead < earliest ? earliest : lead;
+                {
+                    if (end - lead <= maxLen)
+                        start = lead;
+                    else
+                        start = end - maxLen;
+                    if (start < earliest)
+                        start = earliest;
+                }
                 if (start < mapStart)
                     start = mapStart;
                 if (start > peakMs)
