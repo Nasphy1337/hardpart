@@ -39,6 +39,7 @@ namespace osu_trainer
         public decimal StarRating { get; set; }
         public decimal AimRating { get; set; }
         public decimal SpeedRating { get; set; }
+        public MapPerformance Performance { get; private set; }
         private decimal lockedHP = 0M;
         private decimal lockedCS = 0M;
         private decimal lockedAR = 0M;
@@ -181,9 +182,28 @@ namespace osu_trainer
             }
             return newBeatmap;
         }
-        public void GenerateBeatmap()
+        public void GenerateBeatmap() => Export(false, 0, 0, CutKind.Manual);
+
+        public void GenerateCut(int startMs, int endMs, CutKind kind) => Export(true, startMs, endMs, kind);
+
+        public int[] ScaledSectionMarks()
+        {
+            if (NewBeatmap == null)
+                return new int[0];
+            int[] marks = NewBeatmap.SectionMarks();
+            if (marks == null || BpmRate == 0m || BpmRate == 1m)
+                return marks ?? new int[0];
+            var scaled = new int[marks.Length];
+            for (int i = 0; i < marks.Length; i++)
+                scaled[i] = (int)(marks[i] / BpmRate);
+            return scaled;
+        }
+
+        void Export(bool hardPart, int startMs, int endMs, CutKind kind)
         {
             if (State != EditorState.READY)
+                return;
+            if (hardPart && (Performance == null || Performance.Strains.Count < 4 || endMs <= startMs))
                 return;
 
             SetState(EditorState.GENERATING_BEATMAP);
@@ -192,6 +212,8 @@ namespace osu_trainer
 
             // Set metadata
             Beatmap exportBeatmap = new Beatmap(NewBeatmap);
+            if (hardPart)
+                exportBeatmap.Version += CutRanges.Suffix(kind);
             ModifyBeatmapMetadata(exportBeatmap, BpmRate, ChangePitch, compensateForDT);
 
             // Slow down map by 1.5x
@@ -207,10 +229,29 @@ namespace osu_trainer
             if (NoSpinners)
                 exportBeatmap.RemoveSpinners();
 
-            // Generate new mp3
+            if (hardPart)
+            {
+                int start = startMs;
+                int end = endMs;
+                if (compensateForDT && OriginalBeatmap.Bpm != 0)
+                {
+                    decimal compensatedRate = (NewBeatmap.Bpm / OriginalBeatmap.Bpm) / 1.5M;
+                    if (compensatedRate != 0 && BpmRate != 0)
+                    {
+                        decimal scale = BpmRate / compensatedRate;
+                        start = (int)(start * scale);
+                        end = (int)(end * scale);
+                    }
+                }
+                exportBeatmap.KeepBetween(start, end);
+            }
+
+            // A new audio file is only required when the rate or pitch changed the filename.
+            // A hard-part cut keeps the original audio and object times.
             var audioFilePath = Path.Combine(JunUtils.GetBeatmapDirectoryName(OriginalBeatmap), exportBeatmap.AudioFilename);
             var newMp3 = "";
-            if (!File.Exists(audioFilePath))
+            bool needsNewAudio = exportBeatmap.AudioFilename != OriginalBeatmap.AudioFilename;
+            if (needsNewAudio && !File.Exists(audioFilePath))
             {
                 string inFile = Path.Combine(Path.GetDirectoryName(OriginalBeatmap.Filename), OriginalBeatmap.AudioFilename);
                 string outFile = exportBeatmap.AudioFilename;
@@ -395,16 +436,18 @@ namespace osu_trainer
             // no new requests, we can commit to using this beatmap
             OriginalBeatmap = candidateOriginalBeatmap;
             NewBeatmap = candidateNewBeatmap;
-            if (OriginalBeatmap == null)
-            {
-                SetState(EditorState.NOT_READY);
-                NotReadyReason = BadBeatmapReason.ERROR_LOADING_BEATMAP;
+                if (OriginalBeatmap == null)
+                {
+                    Performance = null;
+                    SetState(EditorState.NOT_READY);
+                    NotReadyReason = BadBeatmapReason.ERROR_LOADING_BEATMAP;
                 BeatmapSwitched?.Invoke(this, EventArgs.Empty);
             }
             else
             {
                 if (OriginalBeatmap.HitObjectCount == 0)
                 {
+                    Performance = null;
                     SetState(EditorState.NOT_READY);
                     NotReadyReason = BadBeatmapReason.EMPTY_MAP;
                     BeatmapSwitched?.Invoke(this, EventArgs.Empty);
@@ -457,26 +500,28 @@ namespace osu_trainer
             // acquire mutually exclusive entry into this method
             serviceDiffCalcRequestLocked = true;
 
-            decimal stars = 0.0M, aim = 0.0M, speed = 0.0M;
+            MapPerformance performance = null;
             while (completedDiffCalcRequest == null || completedDiffCalcRequest.RequestNumber != diffCalcRequests.Last().RequestNumber)
             {
                 completedDiffCalcRequest = diffCalcRequests.Last();
                 try
                 {
-                    (stars, aim, speed) = await Task.Run(() => DifficultyCalculator.CalculateStarRating(NewBeatmap));
+                    performance = await Task.Run(() => DifficultyCalculator.Calculate(NewBeatmap));
                 }
                 catch (Exception e)
                 {
                     Console.WriteLine(e);
-                    Console.WriteLine("lol asdfasdf;lkjasdf");
-                    (stars, aim, speed) = (0, 0, 0);
+                    performance = new MapPerformance();
                 }
                 // if a new request came in, invalidate the diffcalc result and service the new request
             }
             // we serviced the last request, so we can commit to the diffcalc result
-            StarRating = stars;
-            AimRating = aim;
-            SpeedRating = speed;
+            if (performance == null)
+                performance = new MapPerformance();
+            Performance = performance;
+            StarRating = performance.Stars;
+            AimRating = performance.AimStars;
+            SpeedRating = performance.SpeedStars;
             BeatmapModified?.Invoke(this, EventArgs.Empty);
 
             serviceDiffCalcRequestLocked = false;
@@ -869,7 +914,7 @@ namespace osu_trainer
             string title   = JunUtils.NormalizeText(map.Title);
             string creator = JunUtils.NormalizeText(map.Creator);
             string diff    = JunUtils.NormalizeText(map.Version);
-            map.Filename   = Path.GetDirectoryName(map.Filename) + $"\\{artist} - {title} ({creator}) [{diff}].osu";
+            map.Filename   = Path.Combine(Path.GetDirectoryName(map.Filename), $"{artist} - {title} ({creator}) [{diff}].osu");
 
             // make this map searchable in the in-game menus
             var TagsWithOsutrainer = map.Tags;

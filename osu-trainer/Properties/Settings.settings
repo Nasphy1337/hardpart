@@ -62,11 +62,32 @@
     <Setting Name="HotkeyProfile4" Type="System.Windows.Forms.Keys" Scope="User">
       <Value Profile="(Default)">F</Value>
     </Setting>
+    <Setting Name="HotkeySpike" Type="System.Windows.Forms.Keys" Scope="User">
+      <Value Profile="(Default)">Q</Value>
+    </Setting>
+    <Setting Name="HotkeyOnward" Type="System.Windows.Forms.Keys" Scope="User">
+      <Value Profile="(Default)">W</Value>
+    </Setting>
+    <Setting Name="HotkeyRemoveMaps" Type="System.Windows.Forms.Keys" Scope="User">
+      <Value Profile="(Default)">R</Value>
+    </Setting>
     <Setting Name="HighQualityMp3s" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>
     <Setting Name="BpmRate" Type="System.Decimal" Scope="User">
       <Value Profile="(Default)">1</Value>
+    </Setting>
+    <Setting Name="OverlayEnabled" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="OverlaySize" Type="System.Int32" Scope="User">
+      <Value Profile="(Default)">1</Value>
+    </Setting>
+    <Setting Name="OverlayAnchorXMilli" Type="System.Int32" Scope="User">
+      <Value Profile="(Default)">20</Value>
+    </Setting>
+    <Setting Name="OverlayAnchorYMilli" Type="System.Int32" Scope="User">
+      <Value Profile="(Default)">40</Value>
     </Setting>
   </Settings>
 </SettingsFile>

@@ -69,26 +69,81 @@ namespace osu_trainer.Forms
         private bool WaitingForKeypress = false;
         private int WhichHotkey = 0; // 0: Generate Map, // 1-4: Execute Profile 1-4
         private List<Button> buttons;
+        private List<Label> pressLabels;
         public List<Keys> Hotkeys;
         public HotkeyForm(int x, int y, List<Keys> hotkeys)
         {
             InitializeComponent();
-            buttons = new List<Button>() { button5, button1, button2, button3, button4};
+            ClientSize = new Size(321, 313);
+            pressLabels = new List<Label>() { pressAKeyLabel5, pressAKeyLabel1, pressAKeyLabel2, pressAKeyLabel3, pressAKeyLabel4 };
+            buttons = new List<Button>() { button5, button1, button2, button3, button4 };
+            buttons.Add(AddHotkeyRow("Spike", 177));
+            buttons.Add(AddHotkeyRow("Onward", 209));
+            buttons.Add(AddHotkeyRow("Remove maps", 241));
 
             desiredStartLocationX = x;
             desiredStartLocationY = y;
 
-            if (hotkeys.Count != 5)
+            if (hotkeys.Count != buttons.Count)
                 throw new ArgumentException("bad hotkey list length");
             Hotkeys = hotkeys;
 
             UpdateButtonLabels();
-            pressAKeyLabel1.Visible = false;
-            pressAKeyLabel2.Visible = false;
-            pressAKeyLabel3.Visible = false;
-            pressAKeyLabel4.Visible = false;
-            pressAKeyLabel5.Visible = false;
+            foreach (var label in pressLabels)
+                label.Visible = false;
             Focus();
+        }
+
+        Button AddHotkeyRow(string caption, int y)
+        {
+            var name = new Label
+            {
+                Text = caption,
+                Location = new Point(14, y),
+                AutoSize = true,
+                ForeColor = SpeedLabel.ForeColor,
+                Font = SpeedLabel.Font,
+                BackColor = Color.Transparent,
+            };
+            var chord = new Label
+            {
+                Text = "Ctrl + Shift + ",
+                Location = new Point(118, y),
+                Size = new Size(88, 24),
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleRight,
+                ForeColor = label5.ForeColor,
+                Font = label5.Font,
+                BackColor = Color.Transparent,
+            };
+            var button = new Button
+            {
+                FlatStyle = FlatStyle.Flat,
+                Font = button5.Font,
+                ForeColor = button5.ForeColor,
+                Location = new Point(209, y - 3),
+                Size = button5.Size,
+                BackColor = Color.Transparent,
+            };
+            button.FlatAppearance.BorderSize = 0;
+            int index = buttons.Count;
+            button.Click += (s, e) => StartEditingHotkey(index);
+            var press = new Label
+            {
+                Text = "press a key...",
+                Location = new Point(233, y),
+                AutoSize = true,
+                Visible = false,
+                ForeColor = pressAKeyLabel5.ForeColor,
+                Font = pressAKeyLabel5.Font,
+                BackColor = Color.Transparent,
+            };
+            panel2.Controls.Add(name);
+            panel2.Controls.Add(chord);
+            panel2.Controls.Add(button);
+            panel2.Controls.Add(press);
+            pressLabels.Add(press);
+            return button;
         }
 
         private void DisableAllButtons()
@@ -171,26 +226,19 @@ namespace osu_trainer.Forms
             WhichHotkey = whichHotkey;
             DisableAllButtons();
             buttons[WhichHotkey].ForeColor = Color.FromArgb(241, 250, 140);
-            var labels = new List<Label>() { pressAKeyLabel5, pressAKeyLabel1, pressAKeyLabel2, pressAKeyLabel3, pressAKeyLabel4 };
-            labels[whichHotkey].Visible = true;
+            pressLabels[whichHotkey].Visible = true;
         }
         private void StopEditingHotkey()
         {
             WaitingForKeypress = false;
             EnableAllButtons();
-            pressAKeyLabel1.Visible = false;
-            pressAKeyLabel2.Visible = false;
-            pressAKeyLabel3.Visible = false;
-            pressAKeyLabel4.Visible = false;
-            pressAKeyLabel5.Visible = false;
+            foreach (var label in pressLabels)
+                label.Visible = false;
         }
         private void UpdateButtonLabels()
         {
-            button5.Text = AcceptedKeysToString[Hotkeys[0]];
-            button1.Text = AcceptedKeysToString[Hotkeys[1]];
-            button2.Text = AcceptedKeysToString[Hotkeys[2]];
-            button3.Text = AcceptedKeysToString[Hotkeys[3]];
-            button4.Text = AcceptedKeysToString[Hotkeys[4]];
+            for (int i = 0; i < buttons.Count; i++)
+                buttons[i].Text = AcceptedKeysToString[Hotkeys[i]];
         }
 
 
@@ -208,9 +256,9 @@ namespace osu_trainer.Forms
             if (WaitingForKeypress)
             {
                 // check for profile hotkey conflict
-                if (WhichHotkey >= 1 && WhichHotkey <= 4)
+                if (WhichHotkey >= 0)
                 {
-                    for (int i = 1; i <= 4; i++)
+                    for (int i = 0; i < Hotkeys.Count; i++)
                     {
                         if (WhichHotkey == i)
                             continue;

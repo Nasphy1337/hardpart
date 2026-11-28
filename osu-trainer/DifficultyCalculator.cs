@@ -63,58 +63,76 @@ namespace osu_trainer
         }
         private static decimal OverallDifficultyToMs(decimal od) => -6.0M * od + 79.5M;
         private static decimal MsToOverallDifficulty(decimal ms) => (79.5M - ms) / 6.0M;
-        public static (decimal, decimal, decimal) CalculateStarRating(Beatmap map)
+        public static MapPerformance Calculate(Beatmap map)
         {
+            var result = new MapPerformance();
             if (map == null)
-                throw new NullReferenceException();
-            diffCalcInProgress.WaitOne();
-            if (map == null)
+                return result;
+            string oppai = OppaiExecutable();
+            if (!File.Exists(oppai))
             {
-                diffCalcInProgress.Release();
-                throw new NullReferenceException();
+                Console.WriteLine("oppai was not found next to the trainer");
+                return result;
             }
-            map.Save(tempBeatmapPath);
-            Process oppai = new Process
+
+            diffCalcInProgress.WaitOne();
+            try
+            {
+                map.Save(tempBeatmapPath);
+                string quoted = "\"" + tempBeatmapPath + "\"";
+                string json = Run(oppai, quoted + " -ojson");
+                string plot = Run(oppai, quoted + " -ognuplot");
+                OppaiText.ReadJson(json, result);
+                result.Strains = OppaiText.ParseGnuplot(plot);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(tempBeatmapPath))
+                        File.Delete(tempBeatmapPath);
+                }
+                catch
+                {
+                }
+                diffCalcInProgress.Release();
+            }
+            return result;
+        }
+
+        static string OppaiExecutable()
+        {
+            bool windows = Environment.OSVersion.Platform == PlatformID.Win32NT;
+            string preferred = Path.Combine("binaries", windows ? "oppai.exe" : "oppai");
+            if (File.Exists(preferred))
+                return preferred;
+            string fallback = Path.Combine("binaries", windows ? "oppai" : "oppai.exe");
+            return File.Exists(fallback) ? fallback : preferred;
+        }
+
+        static string Run(string fileName, string arguments)
+        {
+            var oppai = new Process
             {
                 StartInfo = new ProcessStartInfo
                 {
-                    FileName = Path.Combine("binaries", "oppai.exe"),
-                    Arguments = $"\"{tempBeatmapPath}\" -ojson",
+                    FileName = fileName,
+                    Arguments = arguments,
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
+                    RedirectStandardError = true,
                     CreateNoWindow = true,
                     StandardOutputEncoding = Encoding.UTF8
                 }
             };
             oppai.Start();
-            string oppaiOutput = oppai.StandardOutput.ReadToEnd();
+            string output = oppai.StandardOutput.ReadToEnd();
             oppai.WaitForExit();
-            File.Delete(tempBeatmapPath);
-            diffCalcInProgress.Release();
-
-            // json parsing
-            JObject oppaiData;
-            try
-            {
-                oppaiData = JObject.Parse(oppaiOutput);
-            }
-            catch
-            {
-                return (0, 0, 0);
-            }
-            string errstr = oppaiData.GetValue("errstr").ToObject<string>();
-            if (errstr != "no error")
-            {
-                // TODO: An error occurs when opening a non-osu!standard map (mania, taiko, etc)
-                Console.WriteLine("Could not calculate difficulty");
-                return (0, 0, 0);
-            }
-            decimal stars      = oppaiData.GetValue("stars").ToObject<decimal>();
-            decimal aimStars   = oppaiData.GetValue("aim_stars").ToObject<decimal>();
-            decimal speedStars = oppaiData.GetValue("speed_stars").ToObject<decimal>();
-
-
-            return (stars, aimStars, speedStars);
+            return output;
         }
     }
 }

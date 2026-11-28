@@ -2,6 +2,9 @@
 # Set default behavior to automatically normalize line endings.
 ###############################################################################
 * text=auto
+*.zip binary
+*.exe binary
+*.dll binary
 
 ###############################################################################
 # Set default behavior for command prompt diff.

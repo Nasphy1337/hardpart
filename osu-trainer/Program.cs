@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.IO;
 using System.Drawing.Text;
 using System.Globalization;
 using System.Runtime.InteropServices;
@@ -13,6 +14,26 @@ namespace osu_trainer
 
         [STAThread]
         public static void Main()
+        {
+            try
+            {
+                Run();
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "startup-error.txt");
+                    File.WriteAllText(path, ex.ToString());
+                }
+                catch
+                {
+                }
+                MessageBox.Show(ex.ToString(), "osu-trainer failed to start");
+            }
+        }
+
+        private static void Run()
         {
             try
             {

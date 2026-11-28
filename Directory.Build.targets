@@ -1,0 +1,11 @@
+<Project>
+  <!--
+    Linux agents have the .NET SDK but not the .NET Framework 4.8 targeting pack.
+    The reference-assembly package supplies that pack. Windows keeps its installed pack.
+  -->
+  <PropertyGroup Condition="'$(OS)' != 'Windows_NT' and '$(TargetFrameworkVersion)' == 'v4.8'">
+    <NuGetPackageRoot Condition="'$(NuGetPackageRoot)' == ''">$(HOME)/.nuget/packages/</NuGetPackageRoot>
+    <Net48ReferenceAssemblyTargets>$(NuGetPackageRoot)microsoft.netframework.referenceassemblies.net48/1.0.3/build/Microsoft.NETFramework.ReferenceAssemblies.net48.targets</Net48ReferenceAssemblyTargets>
+  </PropertyGroup>
+  <Import Project="$(Net48ReferenceAssemblyTargets)" Condition="'$(Net48ReferenceAssemblyTargets)' != '' and Exists('$(Net48ReferenceAssemblyTargets)')" />
+</Project>

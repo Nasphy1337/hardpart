@@ -265,6 +265,42 @@ namespace osu_trainer.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Q")]
+        public global::System.Windows.Forms.Keys HotkeySpike {
+            get {
+                return ((global::System.Windows.Forms.Keys)(this["HotkeySpike"]));
+            }
+            set {
+                this["HotkeySpike"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("W")]
+        public global::System.Windows.Forms.Keys HotkeyOnward {
+            get {
+                return ((global::System.Windows.Forms.Keys)(this["HotkeyOnward"]));
+            }
+            set {
+                this["HotkeyOnward"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("R")]
+        public global::System.Windows.Forms.Keys HotkeyRemoveMaps {
+            get {
+                return ((global::System.Windows.Forms.Keys)(this["HotkeyRemoveMaps"]));
+            }
+            set {
+                this["HotkeyRemoveMaps"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
         public bool HighQualityMp3s {
             get {
@@ -284,6 +320,54 @@ namespace osu_trainer.Properties {
             }
             set {
                 this["BpmRate"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool OverlayEnabled {
+            get {
+                return ((bool)(this["OverlayEnabled"]));
+            }
+            set {
+                this["OverlayEnabled"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("1")]
+        public int OverlaySize {
+            get {
+                return ((int)(this["OverlaySize"]));
+            }
+            set {
+                this["OverlaySize"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("20")]
+        public int OverlayAnchorXMilli {
+            get {
+                return ((int)(this["OverlayAnchorXMilli"]));
+            }
+            set {
+                this["OverlayAnchorXMilli"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("40")]
+        public int OverlayAnchorYMilli {
+            get {
+                return ((int)(this["OverlayAnchorYMilli"]));
+            }
+            set {
+                this["OverlayAnchorYMilli"] = value;
             }
         }
     }

@@ -103,6 +103,9 @@ namespace osu_trainer
             Hotkeys.Add(Properties.Settings.Default.HotkeyProfile2);
             Hotkeys.Add(Properties.Settings.Default.HotkeyProfile3);
             Hotkeys.Add(Properties.Settings.Default.HotkeyProfile4);
+            Hotkeys.Add(Properties.Settings.Default.HotkeySpike);
+            Hotkeys.Add(Properties.Settings.Default.HotkeyOnward);
+            Hotkeys.Add(Properties.Settings.Default.HotkeyRemoveMaps);
 
             // Init object instances
             osuReader = new StructuredOsuMemoryReader();
@@ -119,6 +122,7 @@ namespace osu_trainer
             middlePanel.MaximumSize = new Size(999, 999);
             BottomPanel.MaximumSize = new Size(999, 999);
             editor.StateChanged += RearrangeLayout;
+            editor.BeatmapSwitched += (s, ev) => cut.ResetMap();
             editor.BeatmapSwitched += UpdateSongDisplay;
             editor.BeatmapModified += UpdateBpmDisplay;
             editor.BeatmapModified += UpdateHpCsArOdDisplay;
@@ -134,9 +138,24 @@ namespace osu_trainer
             ApplyHotkeys();
 
             // need controls to show up as initially disabled
+            SetupPpPanel();
+            SetupClearEdits();
+            tosu = new TosuLive();
+            tosu.Start();
+            liveTimer = new System.Windows.Forms.Timer { Interval = 200 };
+            liveTimer.Tick += (s, ev) => RefreshLive();
+            liveTimer.Start();
+            FormClosed += (s, ev) =>
+            {
+                liveTimer.Stop();
+                tosu.Dispose();
+            };
             editor.ForceEventStateChanged();
             editor.ForceEventBeatmapSwitched();
             editor.ForceEventControlsModified();
+            string startupMap = StartupMapArgument();
+            if (startupMap != null)
+                Shown += (s, ev) => editor.RequestBeatmapLoad(startupMap);
 
             BeatmapUpdateTimer.Start();
             OsuRunningTimer.Start();
@@ -147,19 +166,66 @@ namespace osu_trainer
 
         private void ApplyHotkeys()
         {
-            // restart keyboard hook with new hotkeys
-            if (kbhook != null)
-                kbhook.unhook();
-            kbhook = new globalKeyboardHook();
-            kbhook.HookedKeys = Hotkeys;
-            kbhook.KeyDown += new KeyEventHandler(CreateMapHotkeyHandler);
-            kbhook.KeyDown += new KeyEventHandler(ProfileHotkeyHandler);
-            GenerateMapButton.Subtext = $"Ctrl+Shift+{Hotkeys[0]}";
+            // Global hooks use Win32 LoadLibrary/SetWindowsHookEx. On Linux the entry points
+            // are missing; the buttons still work, so keep the window alive.
+            try
+            {
+                if (kbhook != null)
+                    kbhook.unhook();
+                kbhook = new globalKeyboardHook();
+                kbhook.HookedKeys = Hotkeys;
+                kbhook.KeyDown += new KeyEventHandler(CreateMapHotkeyHandler);
+                kbhook.KeyDown += new KeyEventHandler(ProfileHotkeyHandler);
+                kbhook.KeyDown += new KeyEventHandler(CutHotkeyHandler);
+                GenerateMapButton.Subtext = $"Ctrl+Shift+{Hotkeys[0]}";
+            }
+            catch (Exception ex) when (ex is DllNotFoundException || ex is EntryPointNotFoundException)
+            {
+                kbhook = null;
+                hooked = false;
+                Console.WriteLine("Global hotkeys are unavailable on this platform.");
+            }
+        }
+
+        internal static FontFamily ComfortaaOrFallback()
+        {
+            // PrivateFontCollection memory fonts do not always resolve under libgdiplus.
+            // Keep Comfortaa when it can be measured, otherwise use a generic family so the window still opens.
+            try
+            {
+                if (Program.FontCollection.Families.Length > 0)
+                {
+                    var family = Program.FontCollection.Families[0];
+                    using (var probe = new Font(family, 10, FontStyle.Bold))
+                    {
+                        var ignored = probe.Height;
+                    }
+                    return family;
+                }
+            }
+            catch (ArgumentException)
+            {
+            }
+
+            try
+            {
+                var installed = new FontFamily("Comfortaa");
+                using (var probe = new Font(installed, 10, FontStyle.Bold))
+                {
+                    var ignored = probe.Height;
+                }
+                return installed;
+            }
+            catch (ArgumentException)
+            {
+            }
+
+            return FontFamily.GenericSansSerif;
         }
 
         private void ApplyFonts()
         {
-            var comforta = Program.FontCollection.Families[0];
+            var comforta = ComfortaaOrFallback();
 
             foreach (var textbox in diffDisplays)
                 textbox.Font = new Font(comforta, 11, FontStyle.Bold);
@@ -539,6 +605,87 @@ namespace osu_trainer
             {
                 SongDisplay.GameMode = mode.Value;
             }
+
+            var performance = editor.Performance;
+            if (strainGraph == null)
+                return;
+            if (performance == null || performance.Strains.Count == 0)
+            {
+                cut.ResetMap();
+                strainGraph.Clear();
+                UpdateHardButton();
+                return;
+            }
+
+            cut.Load(performance.Strains, HardPart.FindAll(performance.Strains, editor.ScaledSectionMarks()));
+            ShowGraph();
+            UpdateHardButton();
+            RefreshLive();
+        }
+
+        void ShowGraph()
+        {
+            strainGraph.Show(editor.Performance, cut.Sections, cut.Selected, cut.ArrowStart, cut.ArrowEnd, cut.HighlightStart, cut.HighlightEnd, cut.Manual);
+        }
+
+        void UpdateHardButton()
+        {
+            if (spikeButton == null)
+                return;
+            bool generating = editor.State == EditorState.GENERATING_BEATMAP;
+            bool ready = editor.State == EditorState.READY && cut.HasRange;
+            spikeButton.Enabled = ready && !cut.Manual;
+            onwardButton.Enabled = ready && !cut.Manual && cut.HighlightStart > cut.MapStart + 1000;
+            cutButton.Enabled = ready && cut.Manual;
+            spikeButton.Text = generating && workingKind == CutKind.Spike ? "Wait" : "Spike";
+            onwardButton.Text = generating && workingKind == CutKind.Onward ? "Wait" : "Onward";
+            cutButton.Text = generating && workingKind == CutKind.Manual ? "Wait" : "Cut";
+            LayoutCutButtons();
+        }
+
+        void LayoutCutButtons()
+        {
+            if (cutColumn == null)
+                return;
+            int width = System.Math.Max(1, cutColumn.Width - 4);
+            if (cut.Manual)
+            {
+                spikeButton.Visible = false;
+                onwardButton.Visible = false;
+                cutButton.Visible = true;
+                cutButton.Bounds = new Rectangle(4, 0, width, cutColumn.Height);
+                return;
+            }
+            cutButton.Visible = false;
+            spikeButton.Visible = true;
+            onwardButton.Visible = true;
+            int gap = 4;
+            int height = System.Math.Max(20, (cutColumn.Height - gap) / 2);
+            spikeButton.Bounds = new Rectangle(4, 0, width, height);
+            onwardButton.Bounds = new Rectangle(4, height + gap, width, System.Math.Max(20, cutColumn.Height - height - gap));
+        }
+
+        void OnHumpClicked(object sender, int index)
+        {
+            cut.ClickHump(index);
+            ShowGraph();
+            UpdateHardButton();
+        }
+
+        void OnRangeDragged(object sender, HardSection range)
+        {
+            cut.Drag(range.StartMs, range.EndMs);
+            if (!cut.Manual)
+                ShowGraph();
+            UpdateHardButton();
+        }
+
+        static string FormatClock(int ms)
+        {
+            if (ms < 0)
+                ms = 0;
+            int total = ms / 1000;
+            return (total / 60) + ":" + (total % 60).ToString("00");
         }
 
         private void TogglePrettyButtons(object sender, EventArgs e)
@@ -562,6 +709,7 @@ namespace osu_trainer
             GenerateMapButton.ForeColor = enabled ? Color.White : Colors.Disabled;
             GenerateMapButton.Color = enabled ? Colors.AccentPink2 : Colors.TextBoxBg;
             GenerateMapButton.Text = editor.State == EditorState.GENERATING_BEATMAP ? "Working..." : "Create Map";
+            UpdateHardButton();
 
             ResetButton.Enabled = enabled;
             ResetButton.ForeColor = enabled ? Color.White : Colors.Disabled;
@@ -657,6 +805,7 @@ namespace osu_trainer
 
         private void GenerateMapButton_Click(object sender, EventArgs e)
         {
+            exportCut = false;
             if ( !Properties.Settings.Default.HighARODMessageShown && (editor.NewBeatmap.ApproachRate > 10M || editor.NewBeatmap.ApproachRate > 10M) )
             {
                 MessageBox.Show("You have chosen an AR or OD greater than 10. After this map gets created, make sure to play it with Doubletime.", "Note");
@@ -674,7 +823,7 @@ namespace osu_trainer
                 return;
 
             var k = (KeyEventArgs)e;
-            if (k.Control && k.Shift && k.KeyCode == Keys.X)
+            if (k.Control && k.Shift && Hotkeys.Count > 0 && k.KeyCode == Hotkeys[0])
             {
                 sound.Stream = Properties.Resources.hotkey;
                 sound.Play();
@@ -753,12 +902,16 @@ namespace osu_trainer
             else
                 mapSelectScreen = false;
 
-            if (mapSelectScreen && !hooked)
+            if (kbhook == null)
+            {
+                hooked = false;
+            }
+            else if (mapSelectScreen && !hooked)
             {
                 kbhook.hook();
                 hooked = true;
             }
-            if (!mapSelectScreen && hooked)
+            else if (!mapSelectScreen && hooked)
             {
                 kbhook.unhook();
                 hooked = false;
@@ -801,7 +954,10 @@ namespace osu_trainer
 
         private void BackgroundWorker_DoWork(object sender, DoWorkEventArgs e)
         {
-            editor.GenerateBeatmap();
+            if (exportCut)
+                editor.GenerateCut(exportStart, exportEnd, exportKind);
+            else
+                editor.GenerateBeatmap();
         }
 
         private void BackgroundWorker_RunWorkerCompleted(object sender, RunWorkerCompletedEventArgs e)
@@ -811,10 +967,8 @@ namespace osu_trainer
                 MessageBox.Show($"Your map couldn't be generated because of the following error:\n{e.Error.ToString()}", "Generating Map failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 // TODO: Catch UnauthorizedAccessException
             }
-            else
-            {
-                //GenerateMapButton.Progress = 0f;
-            }
+            UpdateHardButton();
+            RefreshLive();
         }
 
 #endregion Background Worker
@@ -874,6 +1028,12 @@ namespace osu_trainer
             Properties.Settings.Default.HotkeyProfile2 = Hotkeys[2];
             Properties.Settings.Default.HotkeyProfile3 = Hotkeys[3];
             Properties.Settings.Default.HotkeyProfile4 = Hotkeys[4];
+            if (Hotkeys.Count > 7)
+            {
+                Properties.Settings.Default.HotkeySpike = Hotkeys[5];
+                Properties.Settings.Default.HotkeyOnward = Hotkeys[6];
+                Properties.Settings.Default.HotkeyRemoveMaps = Hotkeys[7];
+            }
             Properties.Settings.Default.Save();
         }
 
@@ -950,6 +1110,29 @@ namespace osu_trainer
             }
         }
 
+        private void CutHotkeyHandler(object sender, EventArgs e)
+        {
+            var key = (KeyEventArgs)e;
+            if (!key.Control || !key.Shift || Hotkeys.Count < 8)
+                return;
+            if (key.KeyCode == Hotkeys[5])
+            {
+                sound.Stream = Properties.Resources.hotkey;
+                sound.Play();
+                BeginExport(cut.Manual ? CutKind.Manual : CutKind.Spike);
+            }
+            else if (key.KeyCode == Hotkeys[6] && !cut.Manual)
+            {
+                sound.Stream = Properties.Resources.hotkey;
+                sound.Play();
+                BeginExport(CutKind.Onward);
+            }
+            else if (key.KeyCode == Hotkeys[7])
+            {
+                ClearEditsButton_Click(sender, EventArgs.Empty);
+            }
+        }
+
         private List<decimal> saveButtonHighlight = new List<decimal>() { 0, 0, 0, 0 };
         const decimal HIGHLIGHT_FADE = 0.03M;
         private void formAnimationTimer_Tick(object sender, EventArgs e)
@@ -989,15 +1172,300 @@ namespace osu_trainer
                 // not ready layout
                 middlePanel.Height = 110;
                 BottomPanel.Height = 111;
-                Height = 493 + (extrasPanel.Visible ? extrasPanel.Height : 0);
+                Height = 493 + PpPanelHeight() + (extrasPanel.Visible ? extrasPanel.Height : 0);
             }
             else
             {
                 // ready layout
                 middlePanel.Height = 178;
                 BottomPanel.Height = 111 - 33;
-                Height = 531 + (extrasPanel.Visible ? extrasPanel.Height : 0);
+                Height = 531 + PpPanelHeight() + (extrasPanel.Visible ? extrasPanel.Height : 0);
             }
+        }
+
+        int PpPanelHeight() => ppPanel == null ? 0 : ppPanel.Height;
+
+        Panel ppPanel;
+        Panel cutColumn;
+        StrainGraph strainGraph;
+        PpReadout readout;
+        LivePpCounter liveCounter;
+        LinkLabel liveHint;
+        MapProgressBar mapProgress;
+        OsuButton spikeButton;
+        OsuButton onwardButton;
+        OsuButton cutButton;
+        TosuLive tosu;
+        System.Windows.Forms.Timer liveTimer;
+        Button clearEditsButton;
+        bool exportCut;
+        CutKind exportKind;
+        CutKind workingKind;
+        int exportStart;
+        int exportEnd;
+        readonly CutSelection cut = new CutSelection();
+
+        void SetupPpPanel()
+        {
+            var buttonFont = new Font(ComfortaaOrFallback(), 11, FontStyle.Bold);
+            strainGraph = new StrainGraph { Dock = DockStyle.Fill, Name = "strainGraph" };
+            strainGraph.Font = new Font(ComfortaaOrFallback(), 9, FontStyle.Bold);
+            strainGraph.HumpClicked += OnHumpClicked;
+            strainGraph.RangeDragged += OnRangeDragged;
+            readout = new PpReadout { Location = new Point(4, 0), Name = "ppReadout" };
+            readout.UseFont(new Font(ComfortaaOrFallback(), 9, FontStyle.Bold));
+            readout.SetReading(false, -1);
+            strainGraph.HeaderInset = 8;
+            liveCounter = new LivePpCounter
+            {
+                Dock = DockStyle.Fill,
+                Name = "liveCounter",
+                Font = new Font(ComfortaaOrFallback(), 42, FontStyle.Bold, GraphicsUnit.Pixel),
+                Visible = false,
+            };
+            liveHint = new LinkLabel
+            {
+                AutoSize = true,
+                Name = "liveHint",
+                Text = "live pp requires tosu",
+                ForeColor = Colors.Disabled,
+                LinkColor = Colors.PaleBlue,
+                ActiveLinkColor = Colors.AccentPink,
+                VisitedLinkColor = Colors.PaleBlue,
+                LinkBehavior = LinkBehavior.HoverUnderline,
+                BackColor = Colors.FormBg,
+                Font = new Font(ComfortaaOrFallback(), 7.5f, FontStyle.Regular),
+            };
+            liveHint.LinkClicked += OpenTosuLink;
+            mapProgress = new MapProgressBar { Name = "mapProgress" };
+
+            spikeButton = MakeCutButton("Spike", "spikeButton", buttonFont, Color.FromArgb(255, 102, 170), CutKind.Spike);
+            onwardButton = MakeCutButton("Onward", "onwardButton", buttonFont, Color.FromArgb(176, 64, 128), CutKind.Onward);
+            cutButton = MakeCutButton("Cut", "cutButton", buttonFont, Color.FromArgb(255, 102, 170), CutKind.Manual);
+            cutColumn = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 124,
+                Name = "cutColumn",
+                BackColor = Colors.FormBg,
+            };
+            cutColumn.Resize += (s, ev) => LayoutCutButtons();
+            cutColumn.Controls.Add(spikeButton);
+            cutColumn.Controls.Add(onwardButton);
+            cutColumn.Controls.Add(cutButton);
+
+            ppPanel = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 96,
+                Name = "ppPanel",
+                Padding = new Padding(0),
+                BackColor = Colors.FormBg,
+            };
+            ppPanel.Controls.Add(mapProgress);
+            ppPanel.Controls.Add(liveCounter);
+            ppPanel.Controls.Add(strainGraph);
+            ppPanel.Controls.Add(cutColumn);
+            ppPanel.Controls.Add(readout);
+            ppPanel.Controls.Add(liveHint);
+            readout.BringToFront();
+            liveHint.BringToFront();
+            ppPanel.Resize += (s, ev) => PlaceLiveHint(liveCounter.Visible, readout.Visible);
+            Controls.Add(ppPanel);
+            Controls.SetChildIndex(ppPanel, Controls.GetChildIndex(TopPanel) + 1);
+            LayoutCutButtons();
+        }
+
+        OsuButton MakeCutButton(string text, string name, Font font, Color color, CutKind kind)
+        {
+            var button = new OsuButton
+            {
+                Name = name,
+                Text = text,
+                TextYOffset = 0,
+                Font = font,
+                Color = color,
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                TriangleCount = 12,
+                Enabled = false,
+            };
+            button.Click += (s, ev) => BeginExport(kind);
+            return button;
+        }
+
+        void BeginExport(CutKind kind)
+        {
+            if (editor.State != EditorState.READY || !cut.HasRange || BackgroundWorker.IsBusy)
+                return;
+            int start = cut.HighlightStart;
+            int end = kind == CutKind.Onward ? cut.MapEnd : cut.HighlightEnd;
+            if (end <= start)
+                return;
+            exportCut = true;
+            exportKind = kind;
+            exportStart = start;
+            exportEnd = end;
+            workingKind = kind;
+            UpdateHardButton();
+            BackgroundWorker.RunWorkerAsync();
+        }
+
+        void RefreshLive()
+        {
+            if (readout == null || tosu == null || liveCounter == null || IsDisposed)
+                return;
+            bool playing;
+            int current;
+            int fc;
+            bool connected;
+            int timeMs;
+            int mapMs;
+            string mods;
+            tosu.Read(out playing, out current, out fc, out connected, out timeMs, out mapMs, out mods);
+            bool live = connected && playing;
+            int shown = -1;
+            if (!live && editor != null && editor.Performance != null && editor.Performance.Strains.Count > 0)
+                shown = (int)System.Math.Round((double)editor.Performance.Pp, MidpointRounding.AwayFromZero);
+            readout.SetReading(live, live ? current : shown);
+            liveCounter.Visible = live;
+            liveCounter.SetValue(live ? current : -1);
+            if (strainGraph != null)
+                strainGraph.Visible = !live;
+            if (cutColumn != null)
+                cutColumn.Visible = !live;
+            if (mapProgress != null)
+            {
+                mapProgress.Visible = live && mapMs > 0;
+                mapProgress.SetFraction(mapMs > 0 ? timeMs / (double)mapMs : 0);
+            }
+            ShowLiveNote(connected, live, mods);
+            int inset = readout.Visible ? readout.Right + 8 : 8;
+            if (strainGraph != null && inset != strainGraph.HeaderInset)
+            {
+                strainGraph.HeaderInset = inset;
+                strainGraph.Invalidate();
+            }
+            PlaceLiveHint(live, shown >= 0);
+        }
+
+        void ShowLiveNote(bool connected, bool live, string mods)
+        {
+            if (liveHint == null)
+                return;
+            if (!connected)
+            {
+                liveHint.Text = "live pp requires tosu";
+                int link = liveHint.Text.LastIndexOf("tosu", StringComparison.Ordinal);
+                liveHint.LinkArea = new LinkArea(link, 4);
+                liveHint.Visible = true;
+                return;
+            }
+            if (live && !string.IsNullOrWhiteSpace(mods))
+            {
+                liveHint.Text = mods;
+                liveHint.LinkArea = new LinkArea(0, 0);
+                liveHint.Visible = true;
+                return;
+            }
+            liveHint.Visible = false;
+        }
+
+        void OpenTosuLink(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("https://github.com/tosuapp/tosu") { UseShellExecute = true });
+            }
+            catch (Exception)
+            {
+            }
+        }
+
+        void PlaceLiveHint(bool live, bool hasMap)
+        {
+            if (liveHint == null || ppPanel == null || !liveHint.Visible)
+                return;
+            if (live)
+            {
+                liveHint.Location = new Point(System.Math.Max(8, (ppPanel.Width - liveHint.Width) / 2), ppPanel.Height - liveHint.Height - 6);
+                return;
+            }
+            if (!hasMap)
+            {
+                liveHint.Location = new Point(8, 30);
+                return;
+            }
+            int right = ppPanel.Width - (cutColumn != null && cutColumn.Visible ? cutColumn.Width : 0);
+            liveHint.Location = new Point(System.Math.Max(8, right - liveHint.Width - 8), 4);
+        }
+
+        void SetupClearEdits()
+        {
+            extrasPanel.Height = 130;
+            clearEditsButton = new Button
+            {
+                Text = "Remove trainer maps",
+                FlatStyle = FlatStyle.Flat,
+                ForeColor = Color.FromArgb(167, 154, 233),
+                BackColor = extrasPanel.BackColor,
+                Location = new Point(210, 100),
+                Size = new Size(207, 23),
+                TextAlign = ContentAlignment.MiddleRight,
+                Name = "clearEditsButton",
+            };
+            clearEditsButton.FlatAppearance.BorderSize = 0;
+            clearEditsButton.Click += ClearEditsButton_Click;
+            extrasPanel.Controls.Add(clearEditsButton);
+        }
+
+        async void ClearEditsButton_Click(object sender, EventArgs e)
+        {
+            if (gameLoaded == true)
+            {
+                MessageBox.Show("Please close osu! first then try again.", "osu! is running");
+                return;
+            }
+            string folder = Properties.Settings.Default.SongsFolder;
+            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
+            {
+                MessageBox.Show("Set the Songs folder first.", "Remove trainer maps");
+                return;
+            }
+            clearEditsButton.Enabled = false;
+            UseWaitCursor = true;
+            List<string> files = await Task.Run(() => TrainerMaps.Find(folder));
+            UseWaitCursor = false;
+            clearEditsButton.Enabled = true;
+            if (IsDisposed)
+                return;
+            if (files.Count == 0)
+            {
+                MessageBox.Show("No trainer difficulties found.", "Remove trainer maps");
+                return;
+            }
+            if (new ClearEditsForm(files).ShowDialog(this) != DialogResult.OK)
+                return;
+            TrainerCleanup cleanup = await Task.Run(() => TrainerMaps.Delete(folder, files));
+            if (IsDisposed)
+                return;
+            string message = "Removed " + cleanup.Removed.Count + " difficulties.";
+            if (cleanup.AudioRemoved.Count > 0)
+                message += Environment.NewLine + "Removed " + cleanup.AudioRemoved.Count + " audio files that nothing else uses.";
+            if (cleanup.Failed.Count > 0)
+                message += Environment.NewLine + "Could not remove " + cleanup.Failed.Count + " files.";
+            MessageBox.Show(message, "Remove trainer maps");
+        }
+
+        static string StartupMapArgument()
+        {
+            var args = Environment.GetCommandLineArgs();
+            for (int i = 1; i < args.Length; i++)
+            {
+                if (args[i].EndsWith(".osu", StringComparison.OrdinalIgnoreCase) && File.Exists(args[i]))
+                    return Path.GetFullPath(args[i]);
+            }
+            return null;
         }
         private void showExtrasButton_Click(object sender, EventArgs e)
         {
@@ -1017,7 +1485,7 @@ namespace osu_trainer
         {
             int centerX = DesktopLocation.X + (Width / 2);
             int centerY = DesktopLocation.Y + (Height / 2);
-            var hotkeyForm = new HotkeyForm(centerX - 321/2, centerY - 217/2, Hotkeys);
+            var hotkeyForm = new HotkeyForm(centerX - 321 / 2, centerY - 313 / 2, Hotkeys);
             hotkeyForm.ShowDialog();
             Hotkeys = hotkeyForm.Hotkeys;
             ApplyHotkeys();

@@ -90,7 +90,16 @@ namespace Utilities {
 		/// Uninstalls the global hook
 		/// </summary>
 		public void unhook() {
-			UnhookWindowsHookEx(hhook);
+			if (hhook == IntPtr.Zero)
+				return;
+			try
+			{
+				UnhookWindowsHookEx(hhook);
+			}
+			catch (Exception ex) when (ex is DllNotFoundException || ex is EntryPointNotFoundException)
+			{
+			}
+			hhook = IntPtr.Zero;
 		}
 
 		/// <summary>
