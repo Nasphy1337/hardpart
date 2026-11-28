@@ -27,7 +27,7 @@ Windows 10 or 11, with .NET Framework 4.8.
 
 The build is attached to the release:
 
-https://github.com/Nasphy1337/hardpart/releases/download/v1.8.1-hardpart/hardpart-1.8.1-windows.zip
+https://github.com/Nasphy1337/hardpart/releases/download/v1.8.2-hardpart/hardpart-1.8.2-windows.zip
 
 1. Unzip the whole folder.
 2. Run `osu-trainer.exe`. If SmartScreen asks, open **More info** and choose **Run anyway**.
@@ -59,4 +59,4 @@ The original interface was made by [Craftplacer](https://github.com/Craftplacer)
 - [ProcessMemoryDataFinder](https://github.com/Piotrekol/ProcessMemoryDataFinder), [GPL-3.0](https://github.com/Piotrekol/ProcessMemoryDataFinder/blob/master/LICENSE)
 - [LAME](https://lame.sourceforge.io/)
 
-The original osu-trainer repository has no license file. This fork does not add one license for the whole program: the memory reader is GPL-3.0, and the osu! images in the same build are CC BY-NC 4.0. Those terms do not combine into a single license.
+The original osu-trainer repository has no license file. This fork does not add one license for the whole program: the memory reader is GPL-3.0, LAME is LGPL-2.0, and the osu! images in the same build are CC BY-NC 4.0. Those terms do not combine into a single license. The texts shipped with the build are in `licenses/`.

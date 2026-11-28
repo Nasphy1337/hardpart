@@ -1,0 +1,17 @@
+This zip ships other people's libraries beside the program. The original osu-trainer repository has no license file, so this folder does not add one license for the whole program.
+
+ProcessMemoryDataFinder and OsuMemoryDataProvider are GPL-3.0-or-later. See GPL-3.0.txt. https://github.com/Piotrekol/ProcessMemoryDataFinder
+
+libmp3lame.32.dll and libmp3lame.64.dll are LAME under the GNU Library General Public License 2.0. See LGPL-2.0.txt. https://lame.sourceforge.io/
+
+NAudio.Lame, the wrapper around those DLLs, is MIT. See NAudio.Lame-MIT.txt.
+
+NAudio is MIT. See NAudio-MIT.txt.
+
+NVorbis is MIT. See NVorbis-MIT.txt.
+
+FsBeatmapParser is MIT. See FsBeatmapParser-MIT.txt.
+
+globalKeyboardHook is under the Code Project Open License 1.02. See globalKeyboardHook-CPOL.txt.
+
+oppai-ng is Unlicense. https://github.com/Francesco149/oppai-ng
