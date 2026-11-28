@@ -2,7 +2,7 @@
 
 A fork of [osu-trainer](https://github.com/FunOrange/osu-trainer) v1.8.0, commit `c804554`. It edits the difficulty of an osu! standard beatmap. It does not play the map for you and it does not modify the osu! client.
 
-This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart), a fork of FunOrange/osu-trainer. It does not replace the upstream releases. Update checks stay off while `version.txt` says `check for updates: false`.
+This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart), a fork of FunOrange/osu-trainer. It does not replace the upstream releases.
 
 ## What it does
 
@@ -27,7 +27,7 @@ Windows 10 or 11, with .NET Framework 4.8.
 
 The build is attached to the release:
 
-https://github.com/Nasphy1337/hardpart-release/releases/download/v1.8.0-hardpart/hardpart-1.8.0-windows.zip
+https://github.com/Nasphy1337/hardpart/releases/download/v1.8.1-hardpart/hardpart-1.8.1-windows.zip
 
 1. Unzip the whole folder.
 2. Run `osu-trainer.exe`. If SmartScreen asks, open **More info** and choose **Run anyway**.
@@ -38,14 +38,15 @@ Default hotkeys, all with Ctrl+Shift: create map `X`, Spike `Q`, Onward `W`, rem
 
 ## Build
 
-The beatmap parser is [FsBeatmapParser](https://github.com/FunOrange/FsBeatmapParser) at commit `58986c6`, vendored in this repo because upstream tracks that submodule over SSH only.
+The beatmap parser is vendored in `osu-trainer/submodules/FsBeatmapParser`. It started from [FsBeatmapParser](https://github.com/FunOrange/FsBeatmapParser) commit `58986c6` and adds `KeepBetween`, `SectionMarks`, and `BreakSpans`.
+
+On Windows, with the .NET Framework 4.8 targeting pack:
 
 ```bash
-bash scripts/cloud-agent-install.sh
-mono osu-trainer/bin/Debug/osu-trainer.exe
+dotnet build osu-trainer/osu-trainer.csproj -c Release
 ```
 
-On Linux the window runs under Mono. Global hotkeys and osu! memory reading work on Windows.
+The program is `osu-trainer/bin/Release/osu-trainer.exe`. Global hotkeys and osu! memory reading work on Windows.
 
 ## Licenses
 
