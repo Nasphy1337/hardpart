@@ -1226,7 +1226,8 @@ namespace osu_trainer
             };
             liveHint = new LinkLabel
             {
-                AutoSize = true,
+                AutoSize = false,
+                AutoEllipsis = true,
                 Name = "liveHint",
                 Text = "live pp requires tosu",
                 ForeColor = Colors.Disabled,
@@ -1383,13 +1384,27 @@ namespace osu_trainer
             }
         }
 
+        void FitLiveHint()
+        {
+            Size measured = TextRenderer.MeasureText(liveHint.Text, liveHint.Font, new Size(1000, 40), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+            if (measured.Width < 8)
+                return;
+            int width = measured.Width + 18;
+            int height = liveHint.Font.Height + 4;
+            if (liveHint.Width == width && liveHint.Height == height)
+                return;
+            liveHint.Size = new Size(width, height);
+        }
+
         void PlaceLiveHint(bool live, bool hasMap)
         {
             if (liveHint == null || ppPanel == null || !liveHint.Visible)
                 return;
+            FitLiveHint();
             if (live)
             {
-                liveHint.Location = new Point(System.Math.Max(8, (ppPanel.Width - liveHint.Width) / 2), ppPanel.Height - liveHint.Height - 6);
+                int centered = (ppPanel.ClientSize.Width - liveHint.Width) / 2;
+                liveHint.Location = new Point(System.Math.Max(8, centered), ppPanel.Height - liveHint.Height - 6);
                 return;
             }
             if (!hasMap)
@@ -1397,8 +1412,16 @@ namespace osu_trainer
                 liveHint.Location = new Point(8, 30);
                 return;
             }
-            int right = ppPanel.Width - (cutColumn != null && cutColumn.Visible ? cutColumn.Width : 0);
-            liveHint.Location = new Point(System.Math.Max(8, right - liveHint.Width - 8), 4);
+            int edge = ppPanel.ClientSize.Width - 10;
+            if (cutColumn != null && cutColumn.Visible)
+                edge -= cutColumn.Width;
+            int x = edge - liveHint.Width;
+            if (x < 4)
+            {
+                x = 4;
+                liveHint.Width = System.Math.Max(40, edge - x);
+            }
+            liveHint.Location = new Point(x, 3);
         }
 
         void SetupClearEdits()
