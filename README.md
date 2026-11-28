@@ -23,7 +23,7 @@ This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart)
 - The program is not code-signed. Windows SmartScreen warns on every new build. That warning means the file has no publisher signature.
 - To see which map osu! has open, the trainer reads osu! memory, as the original osu-trainer does. It does not write into that memory and it does not click for you.
 - Map pp is calculated by a local oppai binary. Live numbers come only from tosu at `127.0.0.1:24050`. If tosu is not running, nothing goes out on the network for pp.
-- Update checks are off until `version.txt` says `check for updates: true`. Then startup asks GitHub for a newer release of the repository named in that file. The program folder is replaced only after you press Update, and `userprofiles.txt` is left in place. The published copy says `false`.
+- Startup asks GitHub for a newer release when `version.txt` says `check for updates: true`. The program folder is replaced only after you press Update, and `userprofiles.txt` is left in place. The published copy says `true`. Set that line to `false` to stop the checks.
 - **Remove trainer maps** shows the list first. A file is moved to the Recycle Bin only when it is inside the Songs folder and its `Tags` line contains the whole word `hardpart`. The shared `osutrainer` tag is not enough, so a difficulty named `cut`, `spike`, or `onward` by the original trainer stays. A similar difficulty name is not enough.
 - **Delete Unused MP3s** does not delete beatmaps. It moves an mp3 to the Recycle Bin only when the trainer recorded it and no `.osu` in that song folder still names it in `AudioFilename`.
 
@@ -68,4 +68,4 @@ The original interface was made by [Craftplacer](https://github.com/Craftplacer)
 
 The original osu-trainer repository has no license file. This fork does not add one license for the whole program: the memory reader is GPL-3.0, LAME is LGPL-2.0, SoundTouch is LGPL-2.1, and the osu! images in the same build are CC BY-NC 4.0. Those terms do not combine into a single license. The texts shipped with the build are in `licenses/`.
 
-The downloaded copy leaves `check for updates` set to `false`.
+The downloaded copy leaves `check for updates` set to `true`.
