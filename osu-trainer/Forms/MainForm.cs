@@ -410,6 +410,12 @@ namespace osu_trainer
             ODLockCheck.CheckedChanged += OdLockCheck_CheckedChanged;
             BpmLockCheck.CheckedChanged += BpmLockCheck_CheckedChanged;
         }
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            AppUpdate.CheckAsync(this);
+        }
+
         private bool isCheckForUpdatesEnabled()
         {
             try

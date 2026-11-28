@@ -184,7 +184,9 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="AppUpdate.cs" />
     <Compile Include="BeatmapEditor.cs" />
+    <Compile Include="ReleaseVersion.cs" />
     <Compile Include="CutSelection.cs" />
     <Compile Include="HardPart.cs" />
     <Compile Include="TosuLive.cs" />

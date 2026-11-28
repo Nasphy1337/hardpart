@@ -17,7 +17,7 @@ This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart)
 - The program is not code-signed. Windows SmartScreen warns on every new build. That warning means the file has no publisher signature.
 - To see which map osu! has open, the trainer reads osu! memory, as the original osu-trainer does. It does not write into that memory and it does not click for you.
 - Map pp is calculated by a local oppai binary. Live numbers come only from tosu at `127.0.0.1:24050`. If tosu is not running, nothing goes out on the network for pp.
-- Update checks are off. `version.txt` names `Nasphy1337/hardpart` and says `check for updates: false`, so the trainer does not download another release over itself. It does not launch `updater.exe`.
+- Update checks are off until `version.txt` says `check for updates: true`. Then startup asks GitHub for a newer release of the repository named in that file. The program folder is replaced only after you press Update, and `userprofiles.txt` is left in place. The published copy says `false`.
 - **Remove trainer maps** shows the list first. A file is moved to the Recycle Bin only when it is inside the Songs folder and its `Tags` line contains the whole word `hardpart`. Older cut difficulties from this fork that only have the shared `osutrainer` tag are included when the `Version` line contains the whole word `spike`, `onward`, or `cut`. Maps made by the original osu-trainer are left in place. A similar difficulty name is not enough.
 - **Delete Unused MP3s** does not delete beatmaps. It moves an mp3 to the Recycle Bin only when the trainer recorded it and no `.osu` in that song folder still names it in `AudioFilename`.
 
