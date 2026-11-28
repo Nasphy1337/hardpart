@@ -1,4 +1,4 @@
-﻿using FsBeatmapProcessor;
+using FsBeatmapProcessor;
 using osu_trainer.Controls;
 using osu_trainer.Forms;
 using OsuMemoryDataProvider;
@@ -902,16 +902,17 @@ namespace osu_trainer
             else
                 mapSelectScreen = false;
 
+            bool wantHook = processes.Length == 0 || mapSelectScreen;
             if (kbhook == null)
             {
                 hooked = false;
             }
-            else if (mapSelectScreen && !hooked)
+            else if (wantHook && !hooked)
             {
                 kbhook.hook();
                 hooked = true;
             }
-            else if (!mapSelectScreen && hooked)
+            else if (!wantHook && hooked)
             {
                 kbhook.unhook();
                 hooked = false;

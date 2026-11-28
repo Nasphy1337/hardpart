@@ -21,10 +21,25 @@ namespace osu_trainer
             if (string.IsNullOrEmpty(songsFolder) || !Directory.Exists(songsFolder))
                 return found;
             string root = Path.GetFullPath(songsFolder);
-            foreach (string file in Directory.GetFiles(root, "*.osu", SearchOption.AllDirectories))
+            string[] files;
+            try
             {
-                if (IsTrainerDifficulty(file, root))
-                    found.Add(file);
+                files = Directory.GetFiles(root, "*.osu", SearchOption.AllDirectories);
+            }
+            catch (Exception)
+            {
+                return found;
+            }
+            foreach (string file in files)
+            {
+                try
+                {
+                    if (IsTrainerDifficulty(file, root))
+                        found.Add(file);
+                }
+                catch (Exception)
+                {
+                }
             }
             found.Sort(StringComparer.OrdinalIgnoreCase);
             return found;
