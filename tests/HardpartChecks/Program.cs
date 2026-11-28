@@ -11,6 +11,9 @@ static class Program
         CutWords();
         FlatMapStaysPartial();
         TwoPeaks();
+        EqualSectionsOnDenseBackground();
+        LeadStaysBeforeTheSpike();
+        BreakStopsTheSection();
         if (failures > 0)
         {
             Console.Error.WriteLine(failures + " failed");
@@ -62,6 +65,65 @@ static class Program
                 coversBigSpike = true;
         }
         Check(coversBigSpike, "the stronger spike stays inside a section");
+    }
+
+    static void EqualSectionsOnDenseBackground()
+    {
+        var samples = new List<StrainSample>();
+        for (int t = 0; t <= 180000; t += 100)
+        {
+            double aim = 8;
+            if (t >= 40000 && t <= 48000)
+                aim = 14;
+            if (t >= 120000 && t <= 128000)
+                aim = 14;
+            samples.Add(new StrainSample { TimeMs = t, Aim = aim, Speed = 2 });
+        }
+        var found = HardPart.FindAll(samples, null);
+        Check(Covers(found, 44000), "first equal section");
+        Check(Covers(found, 124000), "second equal section");
+    }
+
+    static void LeadStaysBeforeTheSpike()
+    {
+        var samples = new List<StrainSample>();
+        for (int t = 0; t <= 90000; t += 200)
+        {
+            double aim = t >= 40000 && t <= 48000 ? 30 : 1;
+            samples.Add(new StrainSample { TimeMs = t, Aim = aim, Speed = 1 });
+        }
+        var found = HardPart.FindAll(samples, null);
+        Check(found.Count == 1, "one jump section");
+        if (found.Count == 1)
+            Check(found[0].StartMs <= 40000 - 1500, "lead before the jumps, start " + found[0].StartMs);
+    }
+
+    static void BreakStopsTheSection()
+    {
+        var samples = new List<StrainSample>();
+        for (int t = 0; t <= 90000; t += 200)
+        {
+            double aim = t >= 40000 && t <= 50000 ? 30 : 1;
+            samples.Add(new StrainSample { TimeMs = t, Aim = aim, Speed = 1 });
+        }
+        int[] breaks = { 25000, 36000 };
+        var found = HardPart.FindAll(samples, null, breaks);
+        Check(found.Count == 1, "section after the break");
+        if (found.Count == 1)
+        {
+            Check(found[0].StartMs >= 36000, "does not enter the break, start " + found[0].StartMs);
+            Check(found[0].StartMs <= 40000, "still reaches the jumps");
+        }
+    }
+
+    static bool Covers(List<HardSection> sections, int time)
+    {
+        foreach (var section in sections)
+        {
+            if (section.StartMs <= time && section.EndMs >= time)
+                return true;
+        }
+        return false;
     }
 
     static void Check(bool ok, string name)

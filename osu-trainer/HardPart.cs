@@ -10,8 +10,8 @@ namespace osu_trainer
         const double EdgeFraction = 0.80;
         const double MaxShare = 0.45;
         const double CandidateFraction = 0.85;
-        const double ValleyFraction = 0.50;
-        const double MedianMultiple = 2;
+        const double ValleyFraction = 0.85;
+        const double LocalRise = 1.15;
         const double NearEqualFraction = 0.90;
         const int LeadInMs = 2000;
         const int LeadOutMs = 1500;
@@ -32,7 +32,7 @@ namespace osu_trainer
             return best;
         }
 
-        public static List<HardSection> FindAll(IList<StrainSample> samples, IList<int> marks)
+        public static List<HardSection> FindAll(IList<StrainSample> samples, IList<int> marks, IList<int> breaks = null)
         {
             var sections = new List<HardSection>();
             if (samples == null || samples.Count < 2)
@@ -60,11 +60,11 @@ namespace osu_trainer
             if (peaks.Count == 0)
                 peaks.Add(global);
 
-            double median = Median(coarse);
             var standout = new List<int>();
             foreach (int peak in peaks)
             {
-                if (coarse[peak] >= median * MedianMultiple)
+                double baseline = Shoulder(coarse, peak);
+                if (baseline <= 0 || coarse[peak] >= baseline * LocalRise)
                     standout.Add(peak);
             }
             if (standout.Count == 0)
@@ -84,8 +84,10 @@ namespace osu_trainer
                 while (to < count - 1 && fine[to + 1] >= threshold)
                     to++;
 
-                int start = (int)Math.Round(samples[from].TimeMs) - LeadInMs;
-                int end = (int)Math.Round(samples[to].TimeMs) + LeadOutMs;
+                int contourStart = (int)Math.Round(samples[from].TimeMs);
+                int contourEnd = (int)Math.Round(samples[to].TimeMs);
+                int start = contourStart - LeadInMs;
+                int end = contourEnd + LeadOutMs;
                 if (end - start < MinimumMs)
                 {
                     int mid = (start + end) / 2;
@@ -120,6 +122,17 @@ namespace osu_trainer
                     if (end > mapEnd)
                         end = mapEnd;
                 }
+                CutBreaks(ref start, ref end, peakMs, breaks);
+                int earliest = AfterBreak(peakMs, mapStart, breaks);
+                int lead = FirstHardTime(samples, peak) - LeadInMs;
+                if (start > lead)
+                    start = lead < earliest ? earliest : lead;
+                if (start < mapStart)
+                    start = mapStart;
+                if (start > peakMs)
+                    start = peakMs;
+                if (end <= peakMs)
+                    end = Math.Min(mapEnd, peakMs + LeadOutMs);
                 if (end - start < 1000)
                     continue;
                 sections.Add(new HardSection(start, end, peakMs, coarse[peak]));
@@ -278,15 +291,81 @@ namespace osu_trainer
             return best;
         }
 
-        static double Median(double[] values)
+        static double Shoulder(double[] smooth, int peak)
         {
-            var copy = new double[values.Length];
-            Array.Copy(values, copy, values.Length);
-            Array.Sort(copy);
-            int mid = copy.Length / 2;
-            if (copy.Length % 2 == 1)
-                return copy[mid];
-            return (copy[mid - 1] + copy[mid]) / 2;
+            double left = smooth[peak];
+            for (int i = peak - 1; i >= 0; i--)
+            {
+                if (smooth[i] > smooth[peak])
+                    break;
+                if (smooth[i] < left)
+                    left = smooth[i];
+            }
+            double right = smooth[peak];
+            for (int i = peak + 1; i < smooth.Length; i++)
+            {
+                if (smooth[i] > smooth[peak])
+                    break;
+                if (smooth[i] < right)
+                    right = smooth[i];
+            }
+            return Math.Max(left, right);
+        }
+
+        static void CutBreaks(ref int start, ref int end, int peakMs, IList<int> breaks)
+        {
+            if (breaks == null)
+                return;
+            for (int i = 0; i + 1 < breaks.Count; i += 2)
+            {
+                int open = Math.Min(breaks[i], breaks[i + 1]);
+                int close = Math.Max(breaks[i], breaks[i + 1]);
+                if (peakMs >= open && peakMs <= close)
+                    continue;
+                if (close <= start || open >= end)
+                    continue;
+                if (close <= peakMs)
+                    start = Math.Max(start, close);
+                else if (open >= peakMs)
+                    end = Math.Min(end, open);
+            }
+        }
+
+        static int FirstHardTime(IList<StrainSample> samples, int peak)
+        {
+            double high = samples[peak].Total;
+            double low = high;
+            int seen = 0;
+            for (int i = peak; i >= 0 && seen < 40; i--, seen++)
+            {
+                if (samples[i].Total < low)
+                    low = samples[i].Total;
+            }
+            double cut = low + (high - low) * 0.5;
+            if (cut >= high)
+                return (int)Math.Round(samples[peak].TimeMs);
+            int hard = peak;
+            for (int i = peak; i >= 0; i--)
+            {
+                if (samples[i].Total < cut)
+                    break;
+                hard = i;
+            }
+            return (int)Math.Round(samples[hard].TimeMs);
+        }
+
+        static int AfterBreak(int peakMs, int mapStart, IList<int> breaks)
+        {
+            int limit = mapStart;
+            if (breaks == null)
+                return limit;
+            for (int i = 0; i + 1 < breaks.Count; i += 2)
+            {
+                int close = Math.Max(breaks[i], breaks[i + 1]);
+                if (close <= peakMs && close > limit)
+                    limit = close;
+            }
+            return limit;
         }
 
         static double[] Smooth(IList<StrainSample> samples, double windowMs)

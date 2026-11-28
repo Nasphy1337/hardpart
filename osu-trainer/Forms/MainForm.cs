@@ -617,7 +617,7 @@ namespace osu_trainer
                 return;
             }
 
-            cut.Load(performance.Strains, HardPart.FindAll(performance.Strains, editor.ScaledSectionMarks()));
+            cut.Load(performance.Strains, HardPart.FindAll(performance.Strains, editor.ScaledSectionMarks(), editor.ScaledBreaks()));
             ShowGraph();
             UpdateHardButton();
             RefreshLive();

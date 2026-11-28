@@ -404,6 +404,11 @@ type Beatmap(file, repr, cl) =
         |> List.sort
         |> Array.ofList
 
+    member public this.BreakSpans() : int[] =
+        this.originalFileRepresentation.events
+        |> List.collect (function Events.Break b -> [b.startTime; b.endTime] | _ -> [])
+        |> Array.ofList
+
     member public this.KeepBetween(startMs: int, endMs: int) =
         let sourceObjects =
             if (this.changelist.hitObjects |> removeHitObjectComments) = [] then

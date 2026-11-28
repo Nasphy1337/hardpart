@@ -199,6 +199,19 @@ namespace osu_trainer
             return scaled;
         }
 
+        public int[] ScaledBreaks()
+        {
+            if (NewBeatmap == null)
+                return new int[0];
+            int[] spans = NewBeatmap.BreakSpans();
+            if (spans == null || spans.Length == 0 || BpmRate == 0m || BpmRate == 1m)
+                return spans ?? new int[0];
+            var scaled = new int[spans.Length];
+            for (int i = 0; i < spans.Length; i++)
+                scaled[i] = (int)(spans[i] / BpmRate);
+            return scaled;
+        }
+
         void Export(bool hardPart, int startMs, int endMs, CutKind kind)
         {
             if (State != EditorState.READY)
