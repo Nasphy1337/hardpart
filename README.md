@@ -1,8 +1,8 @@
 # Hardpart
 
-A fork of [osu-trainer](https://github.com/FunOrange/osu-trainer) v1.8.0, commit `c804554`. It edits the difficulty of an osu! standard beatmap. It does not play the map for you and it does not modify the osu! client.
+Practice only the hard part of an osu! map. A fork of [osu!trainer](https://github.com/FunOrange/osu-trainer).
 
-This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart), a fork of FunOrange/osu-trainer. It does not replace the upstream releases.
+**[Download for Windows](https://github.com/Nasphy1337/hardpart/releases/latest)**
 
 ![Spike on Galaxy Collapse](docs/spike.gif)
 
@@ -14,9 +14,13 @@ This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart)
 - If [tosu](https://github.com/tosuapp/tosu) is running, gameplay replaces the graph with the current pp, the mods, and a thin progress bar. Without tosu, the graph stays.
 - **Remove trainer maps**, under More, moves this fork's difficulties to the Recycle Bin. New ones are tagged `hardpart`. Search `hardpart` in osu! to find them.
 
-![Spike](docs/main.png)
-![Cut](docs/cut.png)
-![Live pp](docs/live.png)
+<p>
+  <img src="docs/main.png" width="270" alt="Spike">
+  <img src="docs/cut.png" width="270" alt="Cut">
+  <img src="docs/live.png" width="270" alt="Live pp">
+</p>
+
+This repository is [Nasphy1337/hardpart](https://github.com/Nasphy1337/hardpart), a fork of FunOrange/osu-trainer v1.8.0, commit `c804554`. It edits the difficulty of an osu! standard beatmap. It does not play the map for you and it does not modify the osu! client. It does not replace the upstream releases.
 
 ## Safety
 
